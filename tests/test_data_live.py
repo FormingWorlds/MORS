@@ -5,7 +5,7 @@ caught here instead of by a user's failing fetch.
 
 The fetch is retried a few times, and the check is skipped when zenodo.org stays
 unreachable, rate-limits, answers with a server error, refuses the client with an
-error page, or breaks off the response body, so an outage upstream does not read
+HTML page, or breaks off the response body, so an outage upstream does not read
 as registry drift. Every other outcome fails: a checksum that disagrees with the
 committed registry, a partial API response, a body that is not JSON, a record that
 is gone or restricted, and a deposit that lists no files.
@@ -54,11 +54,11 @@ def _upstream_failure(exc: Exception) -> str | None:
         status = getattr(exc.response, 'status_code', None)
         if status in TRANSIENT_STATUSES:
             return f'zenodo.org returned HTTP {status}'
-        # The Zenodo API refuses a restricted record as application/json. Any other
-        # 403 is read as a refusal of the client, which says nothing about the record.
+        # zenodo.org refuses a client with an HTML page. The API refuses a restricted
+        # record as application/json, so any other 403 is a defect.
         if status == 403:
-            content_type = exc.response.headers.get('Content-Type', 'no content type')
-            if 'json' not in content_type:
+            content_type = exc.response.headers.get('Content-Type', '')
+            if 'html' in content_type.lower():
                 return f'zenodo.org refused the client with HTTP 403 ({content_type})'
         return None
     if isinstance(exc, requests.exceptions.Timeout):
@@ -89,7 +89,7 @@ def _fetch_live_registry(doi: str) -> dict[str, str]:
             failure = reason
             if attempt < FETCH_ATTEMPTS - 1:
                 time.sleep(RETRY_BACKOFF_S * 2**attempt)
-    pytest.skip(f'{failure} on all {FETCH_ATTEMPTS} attempts, so nothing was compared')
+    pytest.skip(f'no comparison after {FETCH_ATTEMPTS} attempts; last: {failure}')
 
 
 @pytest.mark.parametrize('key', sorted(FILE_COUNTS))
