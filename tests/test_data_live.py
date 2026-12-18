@@ -36,15 +36,6 @@ FETCH_ATTEMPTS = 3
 RETRY_BACKOFF_S = 5.0
 
 
-def _is_json(response: requests.Response) -> bool:
-    """Whether the response body parses as JSON."""
-    try:
-        response.json()
-    except ValueError:
-        return False
-    return True
-
-
 def _upstream_failure(exc: Exception) -> str | None:
     """Report zenodo.org being unavailable, or None for anything else.
 
@@ -63,11 +54,12 @@ def _upstream_failure(exc: Exception) -> str | None:
         status = getattr(exc.response, 'status_code', None)
         if status in TRANSIENT_STATUSES:
             return f'zenodo.org returned HTTP {status}'
-        # The Zenodo API refuses a restricted record in JSON. An error page comes
-        # from the traffic filter in front of it, which judges the client only.
-        if status == 403 and not _is_json(exc.response):
+        # The Zenodo API refuses a restricted record as application/json. Any other
+        # 403 is read as a refusal of the client, which says nothing about the record.
+        if status == 403:
             content_type = exc.response.headers.get('Content-Type', 'no content type')
-            return f'zenodo.org refused the client with HTTP 403 ({content_type})'
+            if 'json' not in content_type:
+                return f'zenodo.org refused the client with HTTP 403 ({content_type})'
         return None
     if isinstance(exc, requests.exceptions.Timeout):
         return 'zenodo.org did not answer before the request timed out'
