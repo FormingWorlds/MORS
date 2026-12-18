@@ -4,11 +4,11 @@ Nightly/slow tier only; needs network. A republished or edited Zenodo deposit is
 caught here instead of by a user's failing fetch.
 
 The fetch is retried a few times, and the check is skipped when zenodo.org stays
-unreachable, rate-limits, answers with a server error, or breaks off the response
-body, so an outage upstream does not read as registry drift. Every other outcome
-fails: a checksum that disagrees with the committed registry, a partial API
-response, a body that is not JSON, a record that is gone, and a deposit that
-lists no files.
+unreachable, rate-limits, answers with a server error, refuses the client with an
+error page, or breaks off the response body, so an outage upstream does not read
+as registry drift. Every other outcome fails: a checksum that disagrees with the
+committed registry, a partial API response, a body that is not JSON, a record that
+is gone or restricted, and a deposit that lists no files.
 """
 
 from __future__ import annotations
@@ -36,6 +36,15 @@ FETCH_ATTEMPTS = 3
 RETRY_BACKOFF_S = 5.0
 
 
+def _is_json(response: requests.Response) -> bool:
+    """Whether the response body parses as JSON."""
+    try:
+        response.json()
+    except ValueError:
+        return False
+    return True
+
+
 def _upstream_failure(exc: Exception) -> str | None:
     """Report zenodo.org being unavailable, or None for anything else.
 
@@ -54,6 +63,11 @@ def _upstream_failure(exc: Exception) -> str | None:
         status = getattr(exc.response, 'status_code', None)
         if status in TRANSIENT_STATUSES:
             return f'zenodo.org returned HTTP {status}'
+        # The Zenodo API refuses a restricted record in JSON. An error page comes
+        # from the traffic filter in front of it, which judges the client only.
+        if status == 403 and not _is_json(exc.response):
+            content_type = exc.response.headers.get('Content-Type', 'no content type')
+            return f'zenodo.org refused the client with HTTP 403 ({content_type})'
         return None
     if isinstance(exc, requests.exceptions.Timeout):
         return 'zenodo.org did not answer before the request timed out'
@@ -66,9 +80,9 @@ def _fetch_live_registry(doi: str) -> dict[str, str]:
     """Return a Zenodo record's registry, retrying while the API is stalled.
 
     Skips the calling test once the attempts are spent on an unavailable
-    zenodo.org. Every other failure propagates: a missing record, a concept DOI,
-    a body that is not JSON, and a deposit that lists no files are defects
-    rather than weather.
+    zenodo.org. Every other failure propagates: a missing or restricted record, a
+    concept DOI, a body that is not JSON, and a deposit that lists no files are
+    defects rather than weather.
     """
     from fwl_io.sync import fetch_zenodo_registry
 
