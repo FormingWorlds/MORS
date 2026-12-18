@@ -79,14 +79,12 @@ def _record_url() -> str:
     return f'https://zenodo.org/api/records/{record_id}'
 
 
-def _http_error(
-    status: int, body: bytes = b'', content_type: str = 'text/html'
-) -> requests.exceptions.HTTPError:
-    """Build the error ``raise_for_status`` raises for a given status code and body."""
+def _http_error(status: int, body: bytes = b'', **headers) -> requests.exceptions.HTTPError:
+    """Build the error ``raise_for_status`` raises for a given status code and answer."""
     response = requests.Response()
     response.status_code = status
     response._content = body
-    response.headers['Content-Type'] = content_type
+    response.headers.update({name.replace('_', '-'): value for name, value in headers.items()})
     response.url = _record_url()
     kind = 'Client Error' if status < 500 else 'Server Error'
     return requests.exceptions.HTTPError(
@@ -111,7 +109,7 @@ def _committed() -> dict[str, str]:
 def test_the_transient_status_set_is_the_pinned_one():
     """The statuses read as weather are the rate-limit and server-error codes."""
     assert live.TRANSIENT_STATUSES == frozenset(EXPECTED_TRANSIENT)
-    # A record that is gone is a defect, and a 403 needs its body read, so none
+    # A record that is gone is a defect, and a 403 needs its content type read, so none
     # of these statuses may be in the set.
     assert live.TRANSIENT_STATUSES.isdisjoint({403, 404, 410})
 
@@ -212,26 +210,26 @@ def test_the_retry_waits_longer_after_each_attempt(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    'body',
-    [b'<html><h1>403 Forbidden</h1></html>', b''],
+    ('headers', 'named'),
+    [({'content_type': 'text/html'}, 'text/html'), ({}, 'no content type')],
     ids=['error_page', 'blank_page'],
 )
-def test_refused_client_skips_the_live_check(monkeypatch, body):
+def test_refused_client_skips_the_live_check(monkeypatch, headers, named):
     """A 403 without an API answer is about the client, so it skips after the retries."""
-    stub = _StubFetch(_http_error(403, body))
+    stub = _StubFetch(_http_error(403, **headers))
     _install(monkeypatch, stub)
-    with pytest.raises(pytest.skip.Exception, match=r'refused .* HTTP 403 .*text/html'):
-        live.test_committed_registry_matches_live_zenodo(_KEY)
+    with pytest.raises(pytest.skip.Exception, match=rf'refused .* HTTP 403 \({named}\)'):
+        _live_check()
     assert stub.calls == live.FETCH_ATTEMPTS
     assert live.FETCH_ATTEMPTS > 1
 
 
 @pytest.mark.parametrize('refusals', [0, 1], ids=['at_once', 'after_a_refused_client'])
-def test_restricted_record_fails_the_live_check(monkeypatch, refusals):
-    """A 403 carrying Zenodo's JSON answer means the record is restricted, and fails."""
-    restricted = _http_error(
-        403, b'{"status": 403, "message": "Permission denied."}', 'application/json'
-    )
+@pytest.mark.parametrize('length', [None, 20], ids=['whole_body', 'cut_body'])
+def test_restricted_record_fails_the_live_check(monkeypatch, refusals, length):
+    """A 403 that Zenodo answers as JSON means the record is restricted, and fails."""
+    body = b'{"status": 403, "message": "Permission denied."}'[:length]
+    restricted = _http_error(403, body, content_type='application/json')
     stub = _StubFetch(*[_http_error(403)] * refusals, restricted)
     _install(monkeypatch, stub)
     with pytest.raises(requests.exceptions.HTTPError, match='403 Client Error') as excinfo:
