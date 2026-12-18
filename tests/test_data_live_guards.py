@@ -1,11 +1,12 @@
 """Guards on the live Baraffe registry check in tests/test_data_live.py.
 
 Pins which upstream conditions skip the live check and which still fail it. A
-zenodo.org that stays unreachable, rate-limits, returns a server error, or breaks
-off the response body skips once the retries are spent; a successful fetch that
-disagrees with the committed registry, a short response, a body that is not JSON,
-a record that is gone, and a deposit that lists no files all fail. The fetch
-itself is replaced by a stub, so nothing here reaches the network.
+zenodo.org that stays unreachable, rate-limits, returns a server error, refuses
+the client with an error page, or breaks off the response body skips once the
+retries are spent; a successful fetch that disagrees with the committed registry,
+a short response, a body that is not JSON, a record that is gone or restricted,
+and a deposit that lists no files all fail. The fetch itself is replaced by a
+stub, so nothing here reaches the network.
 """
 
 from __future__ import annotations
@@ -78,10 +79,14 @@ def _record_url() -> str:
     return f'https://zenodo.org/api/records/{record_id}'
 
 
-def _http_error(status: int) -> requests.exceptions.HTTPError:
-    """Build the error ``raise_for_status`` raises for a given status code."""
+def _http_error(
+    status: int, body: bytes = b'', content_type: str = 'text/html'
+) -> requests.exceptions.HTTPError:
+    """Build the error ``raise_for_status`` raises for a given status code and body."""
     response = requests.Response()
     response.status_code = status
+    response._content = body
+    response.headers['Content-Type'] = content_type
     response.url = _record_url()
     kind = 'Client Error' if status < 500 else 'Server Error'
     return requests.exceptions.HTTPError(
@@ -106,8 +111,9 @@ def _committed() -> dict[str, str]:
 def test_the_transient_status_set_is_the_pinned_one():
     """The statuses read as weather are the rate-limit and server-error codes."""
     assert live.TRANSIENT_STATUSES == frozenset(EXPECTED_TRANSIENT)
-    # A record that is gone is a defect, so its status must never be in the set.
-    assert 404 not in live.TRANSIENT_STATUSES
+    # A record that is gone is a defect, and a 403 needs its body read, so none
+    # of these statuses may be in the set.
+    assert live.TRANSIENT_STATUSES.isdisjoint({403, 404, 410})
 
 
 def test_the_fetch_is_retried_with_a_growing_wait():
@@ -205,11 +211,41 @@ def test_the_retry_waits_longer_after_each_attempt(monkeypatch):
     assert all(later > earlier for earlier, later in zip(waits, waits[1:]))
 
 
-def test_missing_record_fails_the_live_check(monkeypatch):
-    """A pinned record that is gone from Zenodo fails, and is not retried."""
-    stub = _StubFetch(_http_error(404))
+@pytest.mark.parametrize(
+    'body',
+    [b'<html><h1>403 Forbidden</h1></html>', b''],
+    ids=['error_page', 'blank_page'],
+)
+def test_refused_client_skips_the_live_check(monkeypatch, body):
+    """A 403 without an API answer is about the client, so it skips after the retries."""
+    stub = _StubFetch(_http_error(403, body))
     _install(monkeypatch, stub)
-    with pytest.raises(requests.exceptions.HTTPError, match='404 Client Error'):
+    with pytest.raises(pytest.skip.Exception, match=r'refused .* HTTP 403 .*text/html'):
+        live.test_committed_registry_matches_live_zenodo(_KEY)
+    assert stub.calls == live.FETCH_ATTEMPTS
+    assert live.FETCH_ATTEMPTS > 1
+
+
+@pytest.mark.parametrize('refusals', [0, 1], ids=['at_once', 'after_a_refused_client'])
+def test_restricted_record_fails_the_live_check(monkeypatch, refusals):
+    """A 403 carrying Zenodo's JSON answer means the record is restricted, and fails."""
+    restricted = _http_error(
+        403, b'{"status": 403, "message": "Permission denied."}', 'application/json'
+    )
+    stub = _StubFetch(*[_http_error(403)] * refusals, restricted)
+    _install(monkeypatch, stub)
+    with pytest.raises(requests.exceptions.HTTPError, match='403 Client Error') as excinfo:
+        _without_skipping(_live_check)
+    assert excinfo.value is restricted
+    assert stub.calls == refusals + 1
+
+
+@pytest.mark.parametrize('status', [404, 410], ids=['missing', 'withdrawn'])
+def test_missing_record_fails_the_live_check(monkeypatch, status):
+    """A pinned record that is gone from Zenodo fails, and is not retried."""
+    stub = _StubFetch(_http_error(status))
+    _install(monkeypatch, stub)
+    with pytest.raises(requests.exceptions.HTTPError, match=f'{status} Client Error'):
         _without_skipping(_live_check)
     # A record that is gone stays gone, so retrying it would only add delay.
     assert stub.calls == 1
