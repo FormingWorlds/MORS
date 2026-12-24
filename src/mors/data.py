@@ -64,9 +64,12 @@ def _dataset(key: str):
     current fwl-io is a real error in the shipped file and propagates unchanged.
     """
     from fwl_io import load_manifest
-    from fwl_io.manifest import shared_manifest_path
 
-    path = manifest_path() if key in (_BARAFFE_KEY, _SPADA_KEY) else shared_manifest_path()
+    path = manifest_path()
+    if key not in (_BARAFFE_KEY, _SPADA_KEY):
+        from fwl_io.manifest import shared_manifest_path
+
+        path = shared_manifest_path()
     try:
         datasets = {ds.key: ds for ds in load_manifest(path)}
     except ValueError as exc:

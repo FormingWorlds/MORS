@@ -126,7 +126,7 @@ The figure below shows the same 4 spectra as means over narrow bands, and the 2 
 ## Step 4: Start from the observed Sun
 
 A PHOENIX star has no light below 300 nm. With an observed spectrum of today, the result has that light too.
-Download the solar spectra, a set that MORS itself does not need:
+Download the solar spectra, a set that MORS itself does not need. The command needs the environment variable [`FWL_DATA`](../How-to/installation.md#changing-the-data-directory):
 
 ```bash
 fwl-io cache fetch --key star.spectra.solar

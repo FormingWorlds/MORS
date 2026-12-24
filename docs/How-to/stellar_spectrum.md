@@ -37,7 +37,7 @@ The spectrum starts at 300 nm, where the PHOENIX files start, and ends at 1 mm.
 
 ## Option 2: a star with an observed spectrum
 
-Give the wavelength and the flux of today as 2 arrays, with light up to 1,000 nm at least. The result has these wavelengths in increasing order, each once, up to the last one with light. If that one lies before 1 mm, a black body continues the spectrum to 1 mm. The light below 300 nm is that of your file, changed with the age. This example fetches the observed spectrum of the Sun:
+Give the wavelength and the flux of today as 2 arrays, with light up to 1,000 nm at least. The result has these wavelengths in increasing order, each once, up to the last one with light. If that one lies before 1 mm, a black body continues the spectrum to 1 mm. The light below 300 nm is that of your file, changed with the age. This example fetches the observed spectrum of the Sun. The command needs the environment variable [`FWL_DATA`](installation.md#changing-the-data-directory):
 
 ```bash
 fwl-io cache fetch --key star.spectra.solar
@@ -61,7 +61,7 @@ MORS scales the total to the light of the track. It logs a warning when the tota
 `LoadPhoenixGrid` takes \[Fe/H\] from -4 to 1 and \[α/M\] from -0.2 to 1.2, uses the nearest grid point of the library, and downloads it when it is missing:
 
 ```python
-teffs = [star.Value(age, 'Teff') for age in (1.0, 10.0, 4567.0)]
+teffs = star.Tracks['Teff']  # at all ages of the track
 grid = mors.LoadPhoenixGrid(FeH=-0.5, alpha=0.0, teffs=teffs)
 print(grid.FeH, grid.alpha)
 ```

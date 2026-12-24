@@ -175,6 +175,7 @@ def test_stale_fwl_io_is_named_as_the_stale_side(monkeypatch):
         )
 
     monkeypatch.setattr('fwl_io.load_manifest', _rejects_the_current_schema)
+    monkeypatch.delattr('fwl_io.manifest.shared_manifest_path')  # as in a release without it
     monkeypatch.setattr(data, '_fwl_io_derives_the_location', lambda: False)
     with pytest.raises(RuntimeError) as excinfo:
         data._dataset(data._BARAFFE_KEY)
