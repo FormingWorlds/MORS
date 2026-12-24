@@ -402,9 +402,12 @@ def test_a_phoenix_star_must_have_the_light_of_its_track(toy_grid, tmp_path, cap
 
 @pytest.mark.physics_invariant
 @pytest.mark.parametrize('cool', ['today', 'then'])
-def test_a_star_cooler_than_the_library_is_scaled_to_its_track(toy_grid, caplog, cool):
+def test_a_star_cooler_than_the_library_is_scaled_to_its_track(
+    toy_grid, caplog, monkeypatch, cool
+):
     """Below 2300 K the PHOENIX spectrum is an estimate, so a total far from that of the
-    track is a warning, whether the star is that cool today or at the wanted age."""
+    track is a warning, whether the star is that cool today or at the wanted age. At 2300 K, the
+    coolest file, it is an error."""
 
     class Star(ToyStar):
         def Value(self, age, name):
@@ -416,6 +419,12 @@ def test_a_star_cooler_than_the_library_is_scaled_to_its_track(toy_grid, caplog,
         wl, fl = light.spectrum(10.0)
     assert 'times that of the track' in caplog.text
     assert np.trapezoid(fl, wl) == pytest.approx(2.0e30 / (4 * np.pi * AU_CM**2), rel=1e-6)
+
+    monkeypatch.setattr(
+        Star, 'Value', lambda _, age, name: {'Teff': 2300.0, 'Rstar': 0.1}.get(name, 2.0e30)
+    )
+    with pytest.raises(ValueError, match='times that of the track'):
+        StarLight(Star(), toy_grid, NOW).spectrum(10.0)
 
 
 @pytest.mark.physics_invariant

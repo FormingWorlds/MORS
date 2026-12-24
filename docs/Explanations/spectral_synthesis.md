@@ -31,7 +31,7 @@ The factor $q$ has 4 parts in wavelength. Each part uses the best source for its
 | 300 nm to 2.5 μm | $(R / R_0)^2\, S(\lambda; T, g) / S(\lambda; T_0, g_0)$ | the light of the visible surface; the library covers it |
 | above 2.5 μm | the ratio of 2 black bodies of $T$ and $T_0$, at the median level of the factor from 2.36 to 2.5 μm | the library ends at 2.5 μm |
 
-The number $k$ makes the sum over all wavelengths equal to the light of the track, $L / (4 \pi a^2)$ with $a$ = 1 au. For a PHOENIX star of solar composition above 2,300 K, $k$ is close to 1, between 0.97 and 1.09 on both sets of tracks. A difference above 10 % is an error there: the track and the library do not belong together. For an observed star, $k$ also holds the difference in brightness between the star and its track, and a large one gives only a warning.
+The number $k$ makes the sum over all wavelengths equal to the light of the track, $L / (4 \pi a^2)$ with $a$ = 1 au. For a PHOENIX star of solar composition above 2,300 K, $k$ is close to 1, between 0.96 and 1.09 on both sets of tracks. A difference above 10 % is an error there: the track and the library do not belong together. For an observed star, $k$ also holds the difference in brightness between the star and its track, and a large one gives only a warning.
 
 At $t$ = today, $q$ is 1 at every wavelength. An observed star then keeps its colours, but its total is that of the track. For the Sun, each flux is 1.075 times the observed one ([test](../Validation/photosphere.md#an-observed-star-keeps-its-observed-colours-today)).
 
@@ -95,7 +95,7 @@ A model that steps through the life of a star does not need a new spectrum at ea
 
 A star of 1 solar mass needs 29 spectra between 3 Myr and 1 Gyr by this rule, all of them before 100 Myr. The [tutorial](../Tutorials/young_star.md) counts them.
 
-This rule covers the light of the visible surface only. The X-ray and extreme-ultraviolet light follows the rotation, which goes on to slow down. From 40 Myr to 1 Gyr, a star of 1 solar mass needs no new spectrum by this rule, but its X-ray light falls by a factor of 5.7. For a star of 0.6 solar masses, this factor is 52 from 200 Myr to 4.6 Gyr. The total light can also change by up to 31 % while the rule asks for no new spectrum. A model that needs this light must also set a longest time between 2 spectra, or take the light of each band from the track with `Star.Value`.
+This rule covers the light of the visible surface only. The X-ray and extreme-ultraviolet light follows the rotation, which goes on to slow down. From 40 Myr to 1 Gyr, a star of 1 solar mass needs no new spectrum by this rule, but its X-ray light falls by a factor of 5.7. For a star of 0.6 solar masses, this factor is 53 from 200 Myr to 4.6 Gyr. The total light can also change by up to 31 % while the rule asks for no new spectrum. A model that needs this light must also set a longest time between 2 spectra, or take the light of each band from the track with `Star.Value`.
 
 ## Accuracy and limits
 

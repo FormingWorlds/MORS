@@ -104,8 +104,9 @@ class PhoenixGrid:
                 raise FileNotFoundError(
                     f'{name} is missing in {self.folder}. Fetch the spectra again with '
                     f'`mors download phoenix --feh {self.FeH} --alpha {self.alpha} --force`. '
-                    'For [alpha/M] other than 0 the library has 3500 to 8000 K only: name the '
-                    'temperatures of the star in `teffs` of `LoadPhoenixGrid`.'
+                    'For [alpha/M] other than 0 the library has 3500 to 8000 K only (from 4000 K '
+                    'for [Fe/H] = -3): name the temperatures of the star in `teffs` of '
+                    '`LoadPhoenixGrid`.'
                 )
             wl, fl = np.loadtxt(self.folder / name, comments='#', usecols=(0, 1), unpack=True)
             bins = light_between(wl, fl, WL_BINS) / np.diff(WL_BINS)

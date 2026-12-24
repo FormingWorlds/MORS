@@ -114,7 +114,8 @@ def test_a_star_without_a_valid_teff_or_log_g_is_refused(toy_grid, monkeypatch, 
 def test_the_ratio_of_two_black_bodies_is_finite_and_exact(wl, teff, ref):
     """ln of the ratio of two black bodies is finite from 0.5 nm to 1 mm, where the black body
     itself is below the smallest number, 0 for one Teff, and equal to the ratio of Planck's law
-    where that exists. A hotter star is brighter at every wavelength."""
+    where that exists. A hotter star is brighter at every wavelength. Reference: Planck's law with
+    the CODATA 2018 radiation constants, written out in `toy_star.black_body`."""
     ln_ratio = ln_planck_ratio(wl, teff, ref)
     assert np.isfinite(ln_ratio) and ln_ratio * (teff - ref) >= 0
     assert ln_planck_ratio(wl, ref, ref) == 0

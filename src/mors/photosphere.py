@@ -153,8 +153,8 @@ class StarLight:
         ratio[far] = area * np.exp(ln_planck_ratio(wl[far], star.teff, now.teff) + level)
         below = wl < WL_PHOT
         light = star.flux / now.flux
-        # A band that the track does not have follows all light
-        light = np.where(np.isfinite(light), light, light[-1])
+        if isinstance(self.track, BaraffeTrack):  # no X-ray and ultraviolet light of its own
+            light[:3] = light[-1]
         ratio[below] = light[np.searchsorted(WL_XUV, wl[below], side='right')]
         return ratio
 

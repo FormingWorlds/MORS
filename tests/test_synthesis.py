@@ -195,7 +195,7 @@ def test_CalcBandScales(modern_dict, hist_dict, expected):
       for key in spec.bands_limits.keys():
           Q_key = hist["F_key"] / modern["F_key"]
     """
-    with pytest.warns(DeprecationWarning, match='use mors.StarLight'):
+    with pytest.warns(DeprecationWarning, match='CalcBandScales is deprecated'):
         q = synth.CalcBandScales(modern_dict, hist_dict)
     # Band-scale factors are ratios of positive historical-to-modern fluxes, so
     # every returned scale is strictly positive.
@@ -238,7 +238,7 @@ def test_CalcScaledSpectrumFromProps_scales_by_first_band(wl, fl, expected_mult)
     modern_dict = {'F_xr': 1, 'F_e1': 1, 'F_e2': 1, 'F_uv': 1, 'F_pl': 1, 'F_bo': 1}
     hist_dict = {'F_xr': 2, 'F_e1': 3, 'F_e2': 4, 'F_uv': 5, 'F_pl': 6, 'F_bo': 1}
 
-    with pytest.warns(DeprecationWarning, match='use mors.StarLight'):
+    with pytest.warns(DeprecationWarning, match='CalcScaledSpectrumFromProps is deprecated'):
         hist = synth.CalcScaledSpectrumFromProps(modern, modern_dict, hist_dict)
 
     assert_allclose(hist.wl, modern.wl, rtol=0, atol=0)
@@ -329,7 +329,7 @@ def test_CalcScaledSpectrumFromProps_skips_out_of_band_wavelengths():
     modern_dict = {'F_xr': 1, 'F_e1': 1, 'F_e2': 1, 'F_uv': 1, 'F_pl': 1, 'F_bo': 1}
     hist_dict = {'F_xr': 2, 'F_e1': 3, 'F_e2': 4, 'F_uv': 5, 'F_pl': 6, 'F_bo': 1}
 
-    with pytest.warns(DeprecationWarning, match='use mors.StarLight'):
+    with pytest.warns(DeprecationWarning, match='CalcScaledSpectrumFromProps is deprecated'):
         hist = synth.CalcScaledSpectrumFromProps(modern, modern_dict, hist_dict)
 
     # Grid untouched.

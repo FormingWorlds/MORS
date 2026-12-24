@@ -122,7 +122,7 @@ mors download baraffe
 mors download phoenix --feh 0.0 --alpha 0.0 --force
 ```
 
-With \[α/M\] other than 0 the library has no files below 3,500 K or above 8,000 K. When the missing file is outside this range, a new download does not help: name the temperatures of the star in `teffs` of `LoadPhoenixGrid`, which then uses \[α/M\] = 0.
+With \[α/M\] other than 0 the library has no files below 3,500 K (4,000 K for \[Fe/H\] = -3) or above 8,000 K. When the missing file is outside this range, a new download does not help: name the temperatures of the star in `teffs` of `LoadPhoenixGrid`, which then uses \[α/M\] = 0.
 
 ---
 
