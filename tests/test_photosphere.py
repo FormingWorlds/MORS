@@ -208,7 +208,7 @@ def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validatio
         limit = np.where(np.arange(middle.size) == 0, 3.5, 2.0)
         for sign in (-1, 1):
             ax.step(middle, sign * limit, ':', where='mid', color=plt.rcParams['text.color'])
-        ax.set(xscale='log', xlabel='Wavelength [nm]', ylabel='Difference from PHOENIX [%]')
+        ax.set(xscale='log', xlabel='Wavelength [nm]', ylabel='Difference [%]')
         ax.set_xticks([300, 500, 1000, 2000], ['300', '500', '1000', '2000'])
         ax.minorticks_off()
         _legend(fig, ax, ncols=6, columnspacing=1.0, title=r'Mass [M$_\odot$]')

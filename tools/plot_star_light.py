@@ -114,7 +114,8 @@ def _rows(stars: dict, empty: bool) -> tuple:
         data = _spectra(ax, star_light(*arguments), empty)
         ax.set_title(f'({letter}) {title}', fontsize=12, loc='left')
         table.update({f'{title}: {k}' if k in AGE_LABELS else k: v for k, v in data.items()})
-    axes[1].set_ylabel('Wavelength $\\times$ flux at 1 au [W m$^{-2}$]')
+    label = 'Wavelength $\\times$ flux at 1 au [W m$^{-2}$]'
+    fig.supylabel(label, fontsize=plt.rcParams['axes.labelsize'])
     axes[-1].set_xlabel('Wavelength [nm]')
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', ncols=6, fontsize=11,
@@ -141,7 +142,7 @@ def make_observed() -> tuple:
 def make_joins() -> tuple:
     """Steps at the 2 joins at 10 Myr: the factor at 300 nm for 2 stars with an observed spectrum,
     and the last PHOENIX value against the black body at 2.5 um for 0.1 and 1 solar mass."""
-    fig, axes = plt.subplots(2, 2, figsize=(10.0, 8.0))
+    fig, axes = plt.subplots(2, 2, figsize=(10.0, 9.0))
     table = {}
     for row, letters, name, mass in zip(
         axes, ('ab', 'cd'), ('Proxima Centauri', 'Sun'), (0.1, 1.0)
