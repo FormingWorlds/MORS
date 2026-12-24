@@ -471,20 +471,20 @@ def test_a_spectrum_with_a_negative_or_missing_flux_is_not_returned(toy_grid, va
 
 
 @pytest.mark.physics_invariant
-@pytest.mark.parametrize('name', ['Lx', 'Leuv1', 'Leuv2'])
-@pytest.mark.parametrize(
-    'age, value', [(10.0, np.nan), (10.0, np.inf), (NOW, np.nan), (NOW, 0.0)]
-)
+@pytest.mark.parametrize('name', ['Lx', 'Leuv1', 'Leuv2', 'Lbol'])
+@pytest.mark.parametrize('age', [10.0, NOW])
+@pytest.mark.parametrize('value', [np.nan, np.inf, -np.inf, 0.0, -1.0])
 def test_a_missing_band_of_a_rotating_star_is_an_error(toy_grid, name, age, value):
-    """Only a Baraffe track has no X-ray and extreme-ultraviolet light. A value of `mors.Star`
-    that is missing or infinite, or 0 today, is an error and does not follow the total light."""
+    """Only a Baraffe track has no X-ray and extreme-ultraviolet light. A light of `mors.Star`
+    that is missing, infinite or not above 0 is an error that names the age, today and at the
+    wanted age."""
 
     class Star(ToyStar):
         def Value(self, t, wanted):
             return value if (t, wanted) == (age, name) else super().Value(t, wanted)
 
     assert _light(toy_grid).spectrum(10.0)[1].min() > 0
-    with np.errstate(all='ignore'), pytest.raises(ValueError, match='The stellar spectrum'):
+    with pytest.raises(ValueError, match=f'track has a light of .* at {age:.4g} Myr'):
         _light(toy_grid, Star).spectrum(10.0)
 
 

@@ -363,8 +363,8 @@ def test_the_young_sun_agrees_with_claire_et_al(validation_plot):
 def test_the_spectrum_today_is_the_observed_one_times_one_number(validation_plot):
     """At `age_now` the light of the Sun is the observed solar spectrum times one number, within
     1e-12, so no wavelength of an observed star changes its share. From today to 10 Myr the light
-    in the X-ray, EUV1 and EUV2 bands and from 92 to 300 nm changes as that of the track, X-ray by
-    a factor above 50, times the one number of the total."""
+    from 92 to 299 nm changes as all light of the track, before the scaling to the total. The
+    X-ray, EUV1 and EUV2 light changes as that of the track, X-ray by a factor above 50."""
     observed, light = _solar('sun'), _light(1.0, 'sun')
     wl, fl = light.spectrum(TODAY)
     np.testing.assert_array_equal(wl, observed[0])
@@ -379,6 +379,8 @@ def test_the_spectrum_today_is_the_observed_one_times_one_number(validation_plot
         star.Value(10.0, n) / star.Value(TODAY, n) for n in ('Lx', 'Leuv1', 'Leuv2', 'Lbol')
     ]
     np.testing.assert_allclose(change / change[-1], np.array(track) / track[-1], rtol=0.02)
+    before_scaling = light.change(light.state(10.0))[(wl > 92) & (wl < 299)]
+    np.testing.assert_allclose(before_scaling, track[-1], rtol=1e-9)
     assert track[0] > 50 > 2 > change[-1]
 
     def figure():
