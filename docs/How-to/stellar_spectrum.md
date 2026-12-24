@@ -15,6 +15,8 @@ mors download phoenix
 !!! info "Units"
     Ages are in **Myr**, wavelengths in **nm**, and fluxes in **erg s$^{-1}$ cm$^{-2}$ nm$^{-1}$ at 1 au**.
 
+Run the Python blocks in one session, from the top. Later blocks use names from earlier ones.
+
 ---
 
 ## Option 1: a star without an observed spectrum
@@ -35,7 +37,7 @@ The spectrum starts at 300 nm, where the PHOENIX files start, and ends at 1 mm.
 
 ## Option 2: a star with an observed spectrum
 
-Give the wavelength and the flux of today as 2 arrays. The result then has the same wavelengths, and also the light below 300 nm that the file has. This example fetches the observed spectrum of the Sun:
+Give the wavelength and the flux of today as 2 arrays, with light up to 1,000 nm at least. The result has these wavelengths in increasing order, each once, up to the last one with light. If that one lies before 1 mm, a black body continues the spectrum to 1 mm. The light below 300 nm is that of your file, changed with the age. This example fetches the observed spectrum of the Sun:
 
 ```bash
 fwl-io cache fetch --key star.spectra.solar
@@ -64,7 +66,7 @@ grid = mors.LoadPhoenixGrid(FeH=-0.5, alpha=0.0, teffs=teffs)
 print(grid.FeH, grid.alpha)
 ```
 
-The library has \[α/M\] other than 0 only for \[Fe/H\] from -3 to 0 and for temperatures from 3,500 to 8,000 K. Name the temperatures of your star in `teffs`; when one of them is outside, MORS logs a warning and uses \[α/M\] = 0. To download a composition beforehand:
+The library has \[α/M\] other than 0 only for \[Fe/H\] from -3 to 0 and for temperatures from 3,500 to 8,000 K (from 4,000 K for \[Fe/H\] = -3). Name the temperatures of your star in `teffs`; when one of them is outside, MORS logs a warning and uses \[α/M\] = 0. To download a composition beforehand:
 
 ```bash
 mors download phoenix --feh -0.5 --alpha 0.0
@@ -98,6 +100,8 @@ if light.outdated(age_last=10.0, age=12.0):
     wavelength, flux = light.spectrum(12.0)
 ```
 
+The rule covers the visible surface only. The X-ray and extreme-ultraviolet light can fall by a factor of 10 and more before `outdated` is true ([why](../Explanations/spectral_synthesis.md#when-a-star-needs-a-new-spectrum)). For escape or chemistry, also set a longest time between 2 spectra, or take the light of a band from the track, for example `star.Value(12.0, 'Lx')` in erg s$^{-1}$.
+
 ## Errors
 
 | Message | Cause |
@@ -105,5 +109,7 @@ if light.outdated(age_last=10.0, age=12.0):
 | `PHOENIX spectra not found` | `LoadPhoenixGrid(download=False)` and the composition is not on the disk; run `mors download phoenix` with its values |
 | `... is missing in ...` | a file of the composition is missing; run the command in the message, which fetches the composition again |
 | `The stellar spectrum of today has a wavelength or flux out of range` | the spectrum has no light, a wavelength of 0 or below, or a value that is not finite |
-| `The total of the stellar spectrum is ... times that of the track` | as an error: the track and the PHOENIX spectra do not belong together, for example after a change of the track |
+| `The stellar spectrum of today ends at ... nm` | the last wavelength with light is below 1,000 nm, too early to set the level of the infrared light |
+| `The total of the stellar spectrum is ... times that of the track` | an error for a PHOENIX spectrum of solar composition above 2,300 K: the track and the library do not belong together, for example after a change of the track. For any other spectrum it is only a warning |
+| `The age of a star must be above 0 Myr` | an age of 0 or below, or one that is missing or infinite |
 | `input age ... is not within limits of ...` | the age is outside the Spada track; a Baraffe track uses its first or last age with a warning |

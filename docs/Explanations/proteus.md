@@ -15,7 +15,7 @@ The host star is not static in PROTEUS simulations; its luminosity, radius, temp
 - The **stellar radius and effective temperature** at the current age, used to compute the planetary energy budget
 - The **bolometric instellation** at the planet's orbital distance, which drives the atmospheric energy balance
 - The **XUV flux** (X-ray + EUV) as a function of stellar age and rotation, which drives atmospheric escape
-- The **stellar spectrum** at the current age, from the spectrum of the star today and its change since then
+- The **stellar spectrum** at the current age, from the spectrum of the star today and the difference of the star between the 2 ages
 
 MORS is selected by setting `star.module = 'mors'` in the PROTEUS configuration file.
 
@@ -42,17 +42,17 @@ Rotation drives the high-energy evolution on Spada tracks and is set with one of
 
 Exactly one of the two carries a value; `rot_pcntle` defaults to the 50th (median) percentile, so a configuration that sets neither is accepted and uses the median rotation. Setting both is rejected for any track set. Baraffe tracks have no rotation model, so the value is validated but does not affect the evolution.
 
-## Stellar spectrum
+## Spectrum of today
 
-PROTEUS needs the spectrum of the star at its age of today, `star.mors.age_now`. This can be your own spectrum at 1 AU, or a downloaded one. There are 3 automatic options, configured via `star.mors.spectrum_source`:
+PROTEUS needs the spectrum of the star at its age of today, `star.mors.age_now`. This can be your own spectrum at 1 au, or a downloaded one. There are 3 automatic options, configured via `star.mors.spectrum_source`:
 
 | Setting | Behaviour |
 |---|---|
-| `'solar'` | Use modern or historical solar reference spectrum |
+| `'solar'` | Use the spectrum of the Sun, today or at another age |
 | `'muscles'` | Use [MUSCLES](https://archive.stsci.edu/hlsp/muscles) observed spectrum |
 | `'phoenix'` | Generate a [PHOENIX](https://phoenix.astro.physik.uni-goettingen.de/) synthetic spectrum from stellar parameters |
 
-PROTEUS rescales the spectrum to the planet's orbital separation. More information on stellar spectra in PROTEUS can be found [here](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
+More information on stellar spectra in PROTEUS can be found [here](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
 
 ## Quantities updated during the simulation loop
 

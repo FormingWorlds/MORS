@@ -169,7 +169,7 @@ def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validatio
     """The light at 10 Myr of a star whose known spectrum is that of 4.567 Gyr agrees with the
     PHOENIX spectrum at the Teff and log g of 10 Myr (Husser et al. 2013): the share of the light
     below 2.5 um within 2e-4 in each of 6 wide bands, and the share in each of 60 narrow bands
-    within 2 % (3.5 % in the first). The colour of today misses the first limit by a factor above
+    within 2 % (3.5 % in the first), and the flux in these bands within 3 %. The colour of today misses the first limit by a factor above
     10. The share of all light above 2.5 um is what the library leaves of sigma Teff^4 within 0.01,
     for the stars up to 1 solar mass, which have little light below 300 nm."""
     wide = np.array([300.1, 400, 500, 700, 1000, 1500, 2499.7])
@@ -188,6 +188,8 @@ def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validatio
         assert np.abs(shares(*today, wide) - shares(*library, wide)).max() > 2e-3, mass
         error = shares(*young, narrow) / shares(*library, narrow) - 1
         assert abs(error[0]) < 0.035 and np.abs(error[1:]).max() < 0.02, mass
+        flux = _light_between(*library, narrow) * (star.radius * 6.957e10 / AU_CM) ** 2
+        np.testing.assert_allclose(_light_between(*young, narrow), flux, rtol=0.03)
         rest = 1 - np.trapezoid(library[1], library[0]) / (5.670374419e-5 * star.teff**4)
         above = _light_between(*young, [2500, 1e6])[0] / np.trapezoid(young[1], young[0])
         assert mass > 1 or above == pytest.approx(rest, abs=0.01), mass

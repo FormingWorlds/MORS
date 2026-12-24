@@ -174,7 +174,7 @@ print(f'{len(ages)} spectra, the last at {ages[-1]:.0f} Myr')
 29 spectra, the last at 41 Myr
 ```
 
-After 41 Myr the star changes by less than 50 K and less than 0.1 in $\log_{10} g$ until 1 Gyr.
+After 41 Myr the star changes by less than 50 K and less than 0.1 in $\log_{10} g$ until 1 Gyr. Its X-ray light still falls by a factor of 6 in this time, because the rotation slows down. `outdated` does not look at that light, so take new spectra more often when you need it.
 
 ## What to try next
 

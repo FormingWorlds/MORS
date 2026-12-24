@@ -8,6 +8,10 @@ This page collects the most common errors and how to fix them.  If you encounter
 |---|---|
 | `FileNotFoundError` on `.track1` / `.track2` file | [Data and installation issues](#data-and-installation-issues) |
 | Download fails or is incomplete | [Data and installation issues](#data-and-installation-issues) |
+| `LTE_T... is missing in ...` | [Data and installation issues](#data-and-installation-issues) |
+| `PHOENIX spectra not found` | [Errors of the spectrum](stellar_spectrum.md#errors) |
+| `The stellar spectrum of today ...` | [Errors of the spectrum](stellar_spectrum.md#errors) |
+| `The total of the stellar spectrum is ... times that of the track` | [Errors of the spectrum](stellar_spectrum.md#errors) |
 | `ValueError: Unrecognised folder name` | [Data and installation issues](#data-and-installation-issues) |
 | `stellar mass cannot be less than lower limit of 0.1 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `stellar mass cannot be greater than upper limit of 1.25 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
@@ -112,11 +116,13 @@ mors download baraffe
 
 **Cause:** The folder of the composition holds only a part of the files. MORS looks for the folder and does not check each file in it.
 
-**Fix:** Download the composition again. `--force` replaces the folder:
+**Fix:** Run the command that the error message prints. `--force` replaces the folder. For solar composition it is:
 
 ```sh
 mors download phoenix --feh 0.0 --alpha 0.0 --force
 ```
+
+With \[α/M\] other than 0 the library has no files below 3,500 K or above 8,000 K. When the missing file is outside this range, a new download does not help: name the temperatures of the star in `teffs` of `LoadPhoenixGrid`, which then uses \[α/M\] = 0.
 
 ---
 

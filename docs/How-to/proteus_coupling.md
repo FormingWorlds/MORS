@@ -54,7 +54,9 @@ Exactly one of `rot_pcntle` and `rot_period` must carry a value. `rot_pcntle` de
 | `"muscles"` | [MUSCLES](https://archive.stsci.edu/hlsp/muscles) observed spectrum (set `star.mors.star_name`) |
 | `"phoenix"` | [PHOENIX](https://phoenix.astro.physik.uni-goettingen.de/) synthetic spectrum from stellar parameters |
 
-For `"solar"` and `"muscles"`, set `star.mors.star_name` to the target star (for the Sun, `star_name = "sun"`). `"phoenix"` instead builds the spectrum from stellar parameters and does not need `star_name`. At another age, MORS changes the spectrum with the track of the star and the [PHOENIX spectra](../Explanations/spectral_synthesis.md), so each star needs the PHOENIX files of its composition. PROTEUS scales the result to the orbit of the planet. Fuller detail on stellar spectra is in the [PROTEUS data reference](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
+For `"solar"` and `"muscles"`, set `star.mors.star_name` to the target star (for the Sun, `star_name = "sun"`). `"phoenix"` instead builds the spectrum from stellar parameters and does not need `star_name`.
+
+At another age, MORS changes the spectrum with the track of the star and the PHOENIX model spectra ([method](../Explanations/spectral_synthesis.md)). So each star needs the PHOENIX files of its composition. PROTEUS scales the result to the orbit of the planet. Fuller detail on stellar spectra is in the [PROTEUS data reference](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
 
 ## Common pitfalls
 

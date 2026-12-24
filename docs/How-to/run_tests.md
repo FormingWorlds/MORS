@@ -3,8 +3,8 @@
 This page describes the MORS test suite and how to run it. The suite is
 organised into tiers so that fast, mocked tests run on every pull request while
 the slower tests that run the real evolutionary-track model run nightly. Every
-source file has a companion test file: the spectral synthesis pipeline, the
-`Spectrum` class, the rotation, activity, and high-energy emission model, the
+source file has a companion test file: the spectrum of a star at any age, the
+PHOENIX spectra, the band fluxes, the `Spectrum` class, the rotation, activity, and high-energy emission model, the
 rotation-evolution solver, the `Cluster` class, the Baraffe and Spada track
 interpolation, the coupled `Star` model, and the command-line, logging, and
 data-download utilities.

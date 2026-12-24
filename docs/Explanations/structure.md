@@ -1,6 +1,6 @@
 # MORS model overview
 
-MORS computes the rotational spin-down and high-energy (X-ray, EUV, Ly-$\alpha$) emission history of low-mass stars with masses between $0.1$ and $1.25\,M_\odot$, from 1 Myr through the end of the main sequence. The model is described in full in Johnstone et al. (2021)[^cite-johnstone2021] and consists of a rotational evolution model and a high-energy emission model, found in the sidebar. It also calculates habitable zone fluxes, and gives the [spectrum of a star at any age](spectral_synthesis.md) from the spectrum of today, the evolution track and PHOENIX model photospheres.
+MORS computes the rotational spin-down and high-energy (X-ray, EUV, Ly-$\alpha$) emission history of low-mass stars with masses between $0.1$ and $1.25\,M_\odot$, from 1 Myr through the end of the main sequence. The model is described in full in Johnstone et al. (2021)[^cite-johnstone2021] and consists of a rotational evolution model and a high-energy emission model, found in the sidebar. It also calculates habitable zone fluxes, and gives the [spectrum of a star at any age](spectral_synthesis.md) from the spectrum of today, the evolution track and PHOENIX model spectra.
 
 A model parameter reference can be found [here](../Reference/parameters.md).
 

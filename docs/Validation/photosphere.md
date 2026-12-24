@@ -3,8 +3,9 @@
 ## What this page checks
 
 This page checks the spectrum of a star at any age, from `mors.StarLight` in `src/mors/photosphere.py` and the PHOENIX spectra in `src/mors/phoenix.py`.
-The code multiplies the spectrum of the star today by the change of the star since then, and makes the total equal to the luminosity of the track.
-Validation means that a test runs the code on real PHOENIX spectra and real evolution tracks, and compares the result with a known right answer: the track itself, the library, published colours of young stars, or published spectra of the young Sun.
+The code multiplies the spectrum of today by the change of the star between the 2 ages, and makes the total equal to the luminosity of the track.
+Validation means that a test runs the code on real data and compares the result with a known right answer.
+The answers come from the tracks, the library, published colours of stars, published spectra of the young Sun and the observed solar spectrum.
 If this part is wrong, a planet of a young star gets light of the wrong colour or the wrong amount, and its atmosphere absorbs a wrong share of it.
 Each case below says why the check exists, what it tests, how we know the right answer and why it matters. A box "Test details" ends each case.
 
@@ -37,22 +38,29 @@ Each case below says why the check exists, what it tests, how we know the right 
 
 **Why this check exists.** The code never puts the PHOENIX spectrum of the young star into the result. It multiplies the spectrum of today by a ratio of 2 averaged library spectra. A wrong ratio, or bins that are too wide, would change the colour.
 
-**What it tests.** The star has the PHOENIX spectrum of its age of 4.567 Gyr as its known spectrum. The test compares its light at 10 Myr with the PHOENIX spectrum at the temperature and $\log_{10} g$ of 10 Myr, for 6 stars of 0.1 to 1.2 solar masses from 300 nm to 2.5 μm. In 6 wide bands, each band must have the same share of this light within 0.0002. In 60 narrow bands, the light must agree within 2 %, and within 3.5 % in the first one. The spectrum of today must miss the first limit by a factor of more than 10, so the test can tell the 2 ages apart.
+**What it tests.** The test uses 6 stars of 0.1 to 1.2 solar masses. Each star has the PHOENIX spectrum of its age of 4.567 Gyr as its known spectrum. The test compares its light at 10 Myr, from 300 nm to 2.5 μm, with the PHOENIX spectrum at the temperature and $\log_{10} g$ of 10 Myr. It has 4 limits:
 
-**How we know the right answer.** The library spectrum of the young star is the right answer for a star whose spectrum today comes from the same library, Husser et al. (2013)[^cite-husser2013].
+- In 6 wide bands, each band must have the same share of this light, to 0.0002.
+- In 60 narrow bands, the share of each band must agree within 2 % of its value, and within 3.5 % in the first one.
+- The flux in each narrow band must agree within 3 %, with the radius of the track at 10 Myr.
+- The share of all light above 2.5 μm must agree with the energy balance within 0.01, for the 5 stars up to 1 solar mass.
+
+The spectrum of today must miss the first limit by a factor of more than 10, so the test can tell the 2 ages apart.
+
+**How we know the right answer.** The library spectrum of the young star is the right answer for a star whose spectrum today comes from the same library, Husser et al. (2013)[^cite-husser2013]. The library ends at 2.5 μm. A star of the temperature $T$ emits $\sigma T^4$ per area in total, so the light above 2.5 μm is what the library leaves of $\sigma T^4$. The star of 1.2 solar masses has too much light below 300 nm for this estimate.
 
 **Why it matters.** This case checks the method itself, apart from the quality of the library and of the tracks.
 
 ![Difference of 6 stars at 10 Myr from the PHOENIX spectrum against wavelength](../assets/validation/mors_photosphere_library.svg#only-light){ width="80%" }
 ![Difference of 6 stars at 10 Myr from the PHOENIX spectrum against wavelength](../assets/validation/mors_photosphere_library_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The x-axis is the wavelength in nm and the y-axis the difference of the light in each narrow band from the library, in %. Each line is a star, named by its mass. The dotted lines are the limits of the test. A pass means that no line crosses them. The plot does not show the 6 wide bands.
+**How to read the plot.** The x-axis is the wavelength in nm and the y-axis the difference of the share of each narrow band from that in the library, in %. Each line is a star, named by its mass. The dotted lines are the limits of the test. A pass means that no line crosses them. The plot does not show the other limits.
 
-**Known limit.** Below 400 nm the flux of a cool star changes strongly from one wavelength to the next, so the averaged ratio is least exact there. The largest difference is 3.0 % in the first band and 1.8 % in the others.
+**Known limit.** Below 400 nm the flux of a cool star changes strongly from one wavelength to the next, so the averaged ratio is least exact there. The largest difference of a share is 3.0 % in the first band and 1.8 % in the others.
 
 ??? info "Test details"
-    - Reference: PHOENIX spectrum at the temperature and gravity of the track at 10 Myr, record 10.5281/zenodo.17674612.
-    - Tolerance: absolute 0.0002 on the share in 6 wide bands; relative 0.02 in 60 narrow bands, 0.035 in the first.
+    - Reference: PHOENIX spectrum at the temperature and gravity of the track at 10 Myr, record [10.5281/zenodo.17674612](https://doi.org/10.5281/zenodo.17674612).
+    - Tolerance: absolute 0.0002 on the share in 6 wide bands; relative 0.02 on the share in 60 narrow bands, 0.035 in the first; relative 0.03 on the flux in these bands; absolute 0.01 on the share above 2.5 μm.
     - Test id: `tests/test_photosphere.py::test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age`
     - Command: `pytest -m reference_pinned tests/test_photosphere.py --validation-plots`
 
@@ -81,7 +89,7 @@ Each case below says why the check exists, what it tests, how we know the right 
 
 ## Colours of the Pleiades and of the Sun
 
-**Why this check exists.** At 100 Myr a star of 0.6 to 1.2 solar masses has nearly the temperature of today. The spectrum must then give both the right brightness and the right colour: the test reads the colour of the cluster at the brightness V of the model star.
+**Why this check exists.** The track or the spectrum could give a real star the wrong colour or the wrong brightness. This case compares both with the stars of one cluster: it reads the colour of the cluster at the brightness V of the model star.
 
 **What it tests.** The test places the model star of 100 Myr at the distance of the Pleiades cluster from Melis et al. (2014)[^cite-melis2014], 136.2 pc, and dims its V by the dust in front of the cluster. It reads the colours of the cluster at this V and removes the reddening by the dust, 0.04 mag in B-V. The colours B-V (blue minus green) and V-K$_s$ of the model must agree with them. The star of 1 solar mass at 4.567 Gyr must have the observed colours of the Sun.
 
@@ -99,10 +107,10 @@ Each case below says why the check exists, what it tests, how we know the right 
 
 **How to read the plot.** This plot puts both colour checks on one axis of age (context). Each solid line is V-K$_s$ of a star in the model, and the dotted line of the same hue is its colour today. The open circles at 10 Myr are the colours of Pecaut & Mamajek (2013), and the open squares at 100 Myr those of the Pleiades. The dotted line is also the colour that the star would have at every age if only its brightness changed.
 
-**Known limit.** The observed colours of the Sun also set the zero points of all model colours on this page. The comparison with the Sun therefore tests only the shape of the model spectrum against the observed solar spectrum. The colours of the Pleiades are independent data, so an error in the zero points would show there.
+**Known limit.** At 100 Myr a star of 0.6 to 1.2 solar masses has nearly the temperature of today. A model that changes only the brightness of a star, and never its colour, also passes this case. The case of 10 Myr tests the change of colour. The observed colours of the Sun also set the zero points of all model colours on this page. The comparison with the Sun therefore tests only the shape of the model spectrum against the observed solar spectrum. The colours of the Pleiades are independent data, so an error in the zero points would show there.
 
 ??? info "Test details"
-    - Reference: Kamai et al. (2014), Table 2, in `tests/validation/data/star_light/kamai_2014_table2.csv`; Melis et al. (2014) for the distance; Ramírez et al. (2012) and Casagrande et al. (2012) for the Sun.
+    - Reference: Kamai et al. (2014), Table 2, in `tests/validation/data/star_light/kamai_2014_table2.csv`; Melis et al. (2014) for the distance; Kamai et al. (2014) for the dust, 0.12 mag in V; Rieke & Lebofsky (1985)[^cite-rieke1985] for its effect on V-K; Ramírez et al. (2012) and Casagrande et al. (2012) for the Sun.
     - Tolerance: absolute 0.10 mag.
     - Test id: `tests/test_photosphere.py::test_a_star_of_100_myr_has_the_colours_of_the_pleiades`
     - Command: `pytest -m reference_pinned tests/test_photosphere.py --validation-plots`
@@ -177,3 +185,5 @@ Each case below says why the check exists, what it tests, how we know the right 
 [^cite-claire2012]: M. W. Claire, J. Sheets, M. Cohen, I. Ribas, V. S. Meadows, D. C. Catling, *[The evolution of solar flux from 0.1 nm to 160 μm: Quantitative estimates for planetary studies](https://doi.org/10.1088/0004-637X/757/1/95)*, The Astrophysical Journal, 757, 95, 2012. [SciX](https://scixplorer.org/abs/2012ApJ...757...95C/abstract).
 
 [^cite-bahcall2001]: J. N. Bahcall, M. H. Pinsonneault, S. Basu, *[Solar models: Current epoch and time dependences, neutrinos, and helioseismological properties](https://doi.org/10.1086/321493)*, The Astrophysical Journal, 555, 990-1012, 2001. [SciX](https://scixplorer.org/abs/2001ApJ...555..990B/abstract).
+
+[^cite-rieke1985]: G. H. Rieke, M. J. Lebofsky, *[The interstellar extinction law from 1 to 13 microns](https://doi.org/10.1086/162827)*, The Astrophysical Journal, 288, 618, 1985. [SciX](https://scixplorer.org/abs/1985ApJ...288..618R/abstract).

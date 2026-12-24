@@ -96,7 +96,7 @@ nav:
 
 ## Making the figures again
 
-The figures in `docs/assets/star/` come from a script that calls `mors.StarLight`. Run it after a change of the code or of the data behind them:
+The figures in `docs/assets/star/` come from a script that calls `mors.StarLight`. It needs `FWL_DATA` with the evolution tracks and the PHOENIX, solar, MUSCLES and named spectra, and fetches what is missing. Run it after a change of the code or of the data behind them:
 
 ```console
 python tools/plot_star_light.py --output output_files/star_light/ --docs
