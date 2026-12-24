@@ -344,17 +344,18 @@ def test_a_spectrum_with_unequal_columns_is_refused(toy_grid, extra):
 
 
 @pytest.mark.physics_invariant
-@pytest.mark.parametrize('end', [280.0, 700.0, 990.0, 1010.0])
+@pytest.mark.parametrize('end', [280.0, 700.0, 999.9, 1000.0, 1010.0])
 def test_a_spectrum_that_ends_in_the_visible_is_refused(toy_grid, end):
     """The black body takes its level from the end of the given spectrum. Below 1000 nm this is
     not the level of the infrared, where a cool star has most of its light, so it is an error."""
     wl, fl = _today(toy_grid)
+    wl[abs(wl - end).argmin()] = end
     fl[wl > end] = 0.0  # the last light counts, not the last point
     if end < 1000:
         with pytest.raises(ValueError, match='must reach 1000 nm'):
             StarLight(ToyStar(), toy_grid, NOW, wl, fl)
     else:
-        assert StarLight(ToyStar(), toy_grid, NOW, wl, fl).wl_black_body > 1000
+        assert StarLight(ToyStar(), toy_grid, NOW, wl, fl).wl_black_body == end
 
 
 # Checks
@@ -458,6 +459,24 @@ def test_a_spectrum_with_a_negative_or_missing_flux_is_not_returned(toy_grid, va
     light.fl_now[100] = value
     with pytest.raises(ValueError, match='flux below 0 or a total of'):
         light.spectrum(10.0)
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('name', ['Lx', 'Leuv1', 'Leuv2'])
+@pytest.mark.parametrize(
+    'age, value', [(10.0, np.nan), (10.0, np.inf), (NOW, np.nan), (NOW, 0.0)]
+)
+def test_a_missing_band_of_a_rotating_star_is_an_error(toy_grid, name, age, value):
+    """Only a Baraffe track has no X-ray and extreme-ultraviolet light. A value of `mors.Star`
+    that is missing or infinite, or 0 today, is an error and does not follow the total light."""
+
+    class Star(ToyStar):
+        def Value(self, t, wanted):
+            return value if (t, wanted) == (age, name) else super().Value(t, wanted)
+
+    assert _light(toy_grid).spectrum(10.0)[1].min() > 0
+    with np.errstate(all='ignore'), pytest.raises(ValueError, match='The stellar spectrum'):
+        _light(toy_grid, Star).spectrum(10.0)
 
 
 @pytest.mark.physics_invariant

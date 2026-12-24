@@ -137,7 +137,8 @@ def test_a_missing_file_of_the_grid_names_the_way_to_repair_it(tmp_path):
         grid.spectrum(5750.0, 4.5)
     # The library has no such file, so the message also names `teffs`
     folder = write_phoenix_files(tmp_path, (3500,), (4.5,), alpha=0.4)
-    with pytest.raises(FileNotFoundError, match='LTE_T03400.*3500 to 8000 K.*`teffs`'):
+    limits = 'LTE_T03400.*3500 to 8000 K only .from 4000 K for .Fe/H. = -3.*`teffs`'
+    with pytest.raises(FileNotFoundError, match=limits):
         PhoenixGrid(folder, 0.0, 0.4).spectrum(3450.0, 4.5)
 
 

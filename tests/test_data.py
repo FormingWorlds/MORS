@@ -464,26 +464,28 @@ def test_download_phoenix_uses_the_given_data_root(phoenix_archive, tmp_path):
     assert phoenix_archive.fetches == 1 and set(phoenix_archive.roots) == {tmp_path}
 
 
+@pytest.mark.parametrize('kill', [1, 2])
 def test_a_forced_download_that_is_killed_leaves_no_part_of_the_old_spectra(
-    phoenix_archive, monkeypatch
+    phoenix_archive, monkeypatch, kill
 ):
-    """A kill at any moment of `force` leaves the whole old folder, the whole new one, or none."""
-    import shutil
-
+    """`force` moves the old folder away and then the new one in. A kill at the first move leaves
+    the whole old folder and one at the second move leaves none, which the next call repairs."""
     folder = data.DownloadPhoenix()
-    assert len(_files(folder)) == 2
+    whole, rename, moves = _files(folder), Path.rename, []
+    assert len(whole) == 2
 
-    def killed(path, *args, **kwargs):
-        if Path(path) == folder:  # half of the files are gone when the kill comes
-            next(folder.iterdir()).unlink()
-        raise SystemExit
+    def killed(path, target):
+        moves.append(target)
+        if len(moves) == kill:
+            raise SystemExit
+        return rename(path, target)
 
-    monkeypatch.setattr(shutil, 'rmtree', killed)
-    try:
+    with monkeypatch.context() as patch, pytest.raises(SystemExit):
+        patch.setattr(Path, 'rename', killed)
         data.DownloadPhoenix(force=True)
-    except SystemExit:
-        pass
-    assert not folder.exists() or len(_files(folder)) == 2
+    assert len(moves) == kill
+    assert _files(folder) == whole if kill == 1 else not folder.exists()
+    assert len(_files(data.DownloadPhoenix())) == 2
 
 
 def test_two_downloads_of_phoenix_do_not_disturb_each_other(phoenix_archive, monkeypatch):
