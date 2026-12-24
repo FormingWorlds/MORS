@@ -168,10 +168,11 @@ def test_the_light_of_the_spectrum_is_the_luminosity_of_the_track(validation_plo
 def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validation_plot):
     """The light at 10 Myr of a star whose known spectrum is that of 4.567 Gyr agrees with the
     PHOENIX spectrum at the Teff and log g of 10 Myr (Husser et al. 2013): the share of the light
-    below 2.5 um within 2e-4 in each of 6 wide bands, and the share in each of 60 narrow bands
-    within 2 % (3.5 % in the first), and the flux in these bands within 3 %. The colour of today misses the first limit by a factor above
-    10. The share of all light above 2.5 um is what the library leaves of sigma Teff^4 within 0.01,
-    for the stars up to 1 solar mass, which have little light below 300 nm."""
+    below 2.5 um within 2e-4 in each of 6 wide bands, the share in each of 60 narrow bands within
+    2 % (3.5 % in the first), and the flux in these bands within 3 %. The colour of today misses
+    the first limit by a factor above 10. The share of all light above 2.5 um is what the library
+    leaves of sigma Teff^4 within 0.01, for the stars up to 1 solar mass, which have little light
+    below 300 nm."""
     wide = np.array([300.1, 400, 500, 700, 1000, 1500, 2499.7])
     narrow = np.geomspace(300.1, 2499.7, 61)
 

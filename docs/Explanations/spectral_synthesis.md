@@ -95,7 +95,7 @@ A model that steps through the life of a star does not need a new spectrum at ea
 
 A star of 1 solar mass needs 29 spectra between 3 Myr and 1 Gyr by this rule, all of them before 100 Myr. The [tutorial](../Tutorials/young_star.md) counts them.
 
-This rule covers the light of the visible surface only. The X-ray and extreme-ultraviolet light follows the rotation, which goes on to slow down. Between 2 updates by this rule, the X-ray light of a star of 1 solar mass falls by up to a factor of 11, and that of a star of 0.6 solar masses by up to a factor of 55. The total light changes by up to 27 %. A model that needs this light must also set a longest time between 2 spectra, or take the light of each band from the track with `Star.Value`.
+This rule covers the light of the visible surface only. The X-ray and extreme-ultraviolet light follows the rotation, which goes on to slow down. From 40 Myr to 1 Gyr, a star of 1 solar mass needs no new spectrum by this rule, but its X-ray light falls by a factor of 5.7. For a star of 0.6 solar masses, this factor is 52 from 200 Myr to 4.6 Gyr. The total light can also change by up to 31 % while the rule asks for no new spectrum. A model that needs this light must also set a longest time between 2 spectra, or take the light of each band from the track with `Star.Value`.
 
 ## Accuracy and limits
 

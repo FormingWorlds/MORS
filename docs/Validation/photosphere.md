@@ -77,7 +77,7 @@ The spectrum of today must miss the first limit by a factor of more than 10, so 
 ![V-Ks colour of 6 stars at 10 Myr against effective temperature](../assets/validation/mors_photosphere_colour_10_myr.svg#only-light){ width="80%" }
 ![V-Ks colour of 6 stars at 10 Myr against effective temperature](../assets/validation/mors_photosphere_colour_10_myr_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The x-axis is the effective temperature of the track at 10 Myr and the y-axis the colour V-K$_s$. The line is the published sequence, with bars of 0.10 mag at the 6 stars, the tolerance of the test. The circles are the model at 10 Myr; the largest difference is 0.05 mag. The crosses are the same 6 stars today; they lie 0.28 to 1.48 mag below the line. A pass means that each circle lies within its bar and no cross within 0.2 mag of the line.
+**How to read the plot.** The x-axis is the effective temperature of the track at 10 Myr and the y-axis the colour V-K$_s$. The line is the published sequence, with bars of 0.10 mag at the 6 stars, the tolerance of the test. The circles are the model at 10 Myr; the largest difference is 0.05 mag. The crosses are the same 6 stars today; they lie 0.27 to 1.47 mag below the line. A pass means that each circle lies within its bar and no cross within 0.2 mag of the line.
 
 **Known limit.** The comparison is at the temperature of the track, so it does not test the track. Real cool stars are larger and cooler than their tracks; [the limits of the method](../Explanations/spectral_synthesis.md#accuracy-and-limits) name this.
 
