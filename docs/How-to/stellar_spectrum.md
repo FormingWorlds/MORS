@@ -108,8 +108,9 @@ The rule covers the visible surface only. The X-ray and extreme-ultraviolet ligh
 |---|---|
 | `PHOENIX spectra not found` | `LoadPhoenixGrid(download=False)` and the composition is not on the disk; run `mors download phoenix` with its values |
 | `... is missing in ...` | a file of the composition is missing; run the command in the message, which fetches the composition again |
-| `The stellar spectrum of today has a wavelength or flux out of range` | the spectrum has no light, a wavelength that is 0, negative or not finite, or an infinite flux. A flux that is missing or not above 0 is no error: it gets the value 1e-20 |
+| `The stellar spectrum of today has a wavelength or flux out of range` | the spectrum has no light, a wavelength that is 0, negative or not finite, or a flux of plus infinity. A flux that is missing or not above 0 is no error: it gets the value 1e-20 |
 | `The stellar spectrum of today ends at ... nm` | the last wavelength with light is below 1,000 nm, too early to set the level of the infrared light |
-| `The total of the stellar spectrum is ... times that of the track` | an error for a PHOENIX spectrum of solar composition above 2,300 K: the track and the library do not belong together, for example after a change of the track. For any other spectrum it is only a warning |
+| `The total of the stellar spectrum is ... times that of the track` | an error for a PHOENIX spectrum of solar composition at 2,300 K or more: the track and the library do not belong together, for example after a change of the track. For any other spectrum it is only a warning |
+| `The track has a light of ... at ... Myr` | a value of the Spada track is missing, infinite or not above 0, for example after a change of the track files |
 | `The age of a star must be above 0 Myr` | an age of 0 or below, or one that is missing or infinite |
 | `input age ... is not within limits of ...` | the age is outside the Spada track; a Baraffe track uses its first or last age with a warning |

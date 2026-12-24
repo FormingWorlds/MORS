@@ -142,7 +142,7 @@ The spectrum of today must miss the first limit by a factor of more than 10, so 
 
 **Why this check exists.** The code multiplies an observed spectrum by a factor from the library. At the age of today that factor must be 1 at each wavelength, or the model would change the observation.
 
-**What it tests.** The test divides the spectrum of the Sun at `age_now` by the observed solar spectrum. The ratio must be one number for all wavelengths, and that number must be 1.075. The test also makes the spectrum of the Sun at 10 Myr. From today to 10 Myr, the X-ray light, the 2 bands of extreme-ultraviolet light and the light from 92 to 299 nm must change by the same factors as the track.
+**What it tests.** The test divides the spectrum of the Sun at `age_now` by the observed solar spectrum. The ratio must be one number for all wavelengths, and that number must be 1.075. The test also makes the spectrum of the Sun at 10 Myr. From today to 10 Myr, the light from 92 to 299 nm must change by the factor of all light of the track, before the scaling to the total. The X-ray light and the 2 bands of extreme-ultraviolet light must change by their own factors of the track.
 
 **How we know the right answer.** The first part follows from the definition of the factor. The number is the luminosity of the track at 4.567 Gyr, 1.08 solar luminosities, over the total of the observed spectrum. The factors below 92 nm are the light of the Spada track in each band at 10 Myr over that at 4.567 Gyr; from 92 to 299 nm it is the factor of all light. The X-ray factor is above 50 and the last one below 2, so a wrong band shows.
 
@@ -155,14 +155,14 @@ The spectrum of today must miss the first limit by a factor of more than 10, so 
 
 ??? info "Test details"
     - Reference: observed solar spectrum `sun` in `FWL_DATA`.
-    - Tolerance: relative 1e-12 between the wavelengths; absolute 0.005 on 1.075; relative 0.02 on the change of each band over that from 92 to 299 nm.
+    - Tolerance: relative 1e-12 between the wavelengths; absolute 0.005 on 1.075; relative 1e-9 on the change from 92 to 299 nm; relative 0.02 on the change of the 3 other bands over that one.
     - Test id: `tests/test_photosphere.py::test_the_spectrum_today_is_the_observed_one_times_one_number`
     - Command: `pytest -m reference_pinned tests/test_photosphere.py --validation-plots`
 
 ## Related code
 
 - `src/mors/photosphere.py`: `StarLight` and `StarState`.
-- `src/mors/phoenix.py`: `PhoenixGrid`, `LoadPhoenixGrid`, `log_g` and `ln_planck_ratio`. The cases above run all of them; `tests/test_phoenix.py` also compares `ln_planck_ratio` with Planck's law from 0.5 nm to 1 mm.
+- `src/mors/phoenix.py`: `PhoenixGrid`, `LoadPhoenixGrid`, `log_g` and `ln_planck_ratio`. The cases above run all of them; `tests/test_phoenix.py` also compares `ln_planck_ratio` with Planck's law, up to 1 mm and down to the wavelength where the law gives numbers too small for a computer.
 - `src/mors/spectrum.py`: the band limits and the Planck function; see [spectrum.md](spectrum.md).
 - `tests/test_photosphere_unit.py` and `tests/test_phoenix.py`: the same code with small made-up spectra and a made-up star, on every pull request.
 

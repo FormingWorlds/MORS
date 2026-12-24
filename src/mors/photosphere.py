@@ -130,6 +130,11 @@ class StarLight:
         else:
             mass, names = track.Mstar, ('Teff', 'Rstar', 'Lx', 'Leuv1', 'Leuv2', 'Lbol')
             teff, radius, *lum = (track.Value(age, name) for name in names)
+            if not all(0 < light < np.inf for light in lum):
+                raise ValueError(
+                    f'The track has a light of {[float(light) for light in lum]} erg s-1 (X-ray, '
+                    f'EUV1, EUV2, all) at {age:.4g} Myr; each must be finite and above 0'
+                )
         flux = np.array(lum) / (4 * np.pi * (100 * const.AU_SI) ** 2)
         return StarState(float(teff), float(radius), log_g(mass, radius), flux)
 
