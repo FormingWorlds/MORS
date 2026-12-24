@@ -69,6 +69,8 @@ Ages are passed in years to Baraffe methods and in Myr to Spada methods.
 
 ## Spectrum during the simulation
 
+This section holds for PROTEUS versions that require a MORS version later than 26.10.6 (`fwl-mors` in their `pyproject.toml`); the others make 5 wavelength bands (Spada) or the whole spectrum (Baraffe) of the star today brighter or fainter, and need the PHOENIX files only for `spectrum_source = 'phoenix'`.
+
 `mors.StarLight` gives the spectrum at each age, for Spada and for Baraffe tracks. [The spectrum of a star at any age](spectral_synthesis.md) explains the method. For each part of the spectrum it uses:
 
 | Wavelength | Spada | Baraffe |

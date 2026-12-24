@@ -93,7 +93,7 @@ A model that steps through the life of a star does not need a new spectrum at ea
 - the effective temperature changed by more than 50 K;
 - $\log_{10} g$ changed by more than 0.1.
 
-A star of 1 solar mass needs 29 spectra between 3 Myr and 1 Gyr by this rule, all of them before 100 Myr. The [tutorial](../Tutorials/young_star.md) counts them.
+A star of 1 solar mass needs 29 spectra between 3 Myr and 1 Gyr by this rule, when each step makes the star 1.2 % older, and 34 with very small steps. All of them are before 100 Myr. The [tutorial](../Tutorials/young_star.md) counts the 29.
 
 This rule covers the light of the visible surface only. The X-ray and extreme-ultraviolet light follows the rotation, which goes on to slow down. From 40 Myr to 1 Gyr, a star of 1 solar mass needs no new spectrum by this rule, but its X-ray light falls by a factor of 5.7. For a star of 0.6 solar masses, this factor is 53 from 200 Myr to 4.6 Gyr. The total light can also change by up to 31 % while the rule asks for no new spectrum. A model that needs this light must also set a longest time between 2 spectra, or take the light of each band from the track with `Star.Value`.
 
@@ -118,7 +118,7 @@ The range has only 1.1 % of the light of the Sun at 10 Myr. Do not trust it for 
 The parts of the factor come from different sources, so the flux can have a step where 2 parts meet.
 
 - **The step at 300 nm.** The factor changes from $L / L_0$ to the ratio of the library there. For Proxima Centauri at 10 Myr the step is 12 %. For the Sun at 10 Myr the factor falls from 0.42 to about 0.01, because the photosphere at 4,430 K gives very little light below 400 nm. Real young stars have extra ultraviolet light from their active outer layers, so the true value near 300 nm most likely lies between the two.
-- **The join at 2.5 μm.** Above 2.5 μm the factor from the black bodies has the median level of the factor from 2.36 to 2.5 μm. A water band lowers the flux at the end of the files of cool stars. The step is 19 % for 0.1 solar masses at 10 Myr, as in the figure below, and up to 26 % for 0.3 solar masses. A black body from the last point on would have no step, but too little light. For 0.8 solar masses at 10 Myr it would put 8.7 % of the light above 2.5 μm. The energy balance gives 9.9 %, and the median level 10.2 %.
+- **The join at 2.5 μm.** Above 2.5 μm the factor from the black bodies has the median level of the factor from 2.36 to 2.5 μm. A water band lowers the flux at the end of the files of cool stars. At 10 Myr the step is 19 % for 0.1 solar masses, as in the figure below, and 26 % for 0.3 solar masses, which have 32 % at 3 Myr. The PHOENIX spectrum of today has it too: 14 to 18 % for 0.1 to 0.6 solar masses. A black body from the last point on would have no step, but too little light. For 0.8 solar masses at 10 Myr it would put 8.7 % of the light above 2.5 μm. The energy balance gives 9.9 %, and the median level 10.2 %.
 
 ![Steps at 300 nm and at 2.5 μm at an age of 10 Myr](../assets/star/star_light_joins.avif#only-light){ width="100%" }
 ![Steps at 300 nm and at 2.5 μm at an age of 10 Myr](../assets/star/star_light_joins_dark.avif#only-dark){ width="100%" }
