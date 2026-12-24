@@ -276,6 +276,23 @@ def test_a_spectrum_that_reaches_1_mm_gets_no_black_body(toy_grid):
 
 
 @pytest.mark.physics_invariant
+@pytest.mark.parametrize('end', [2.0e4, 9.9e5])
+def test_a_spectrum_that_ends_before_1_mm_is_continued_to_it(toy_grid, end):
+    """A given spectrum that ends in the far infrared, also just before 1 mm, reaches 1 mm."""
+    wl, fl = _today(toy_grid)
+    far = np.geomspace(wl[-1], end, 200)[1:]
+    light = StarLight(
+        ToyStar(),
+        toy_grid,
+        NOW,
+        np.append(wl, far),
+        np.append(fl, fl[-1] * (far / wl[-1]) ** -4),
+    )
+    assert light.wl_black_body == pytest.approx(end, rel=1e-12)
+    assert light.wl[-1] == pytest.approx(1e6, rel=1e-12) and (np.diff(light.wl) > 0).all()
+
+
+@pytest.mark.physics_invariant
 def test_an_observed_spectrum_with_gaps_is_cleaned(toy_grid):
     """Zero, negative and missing fluxes get the floor of 1e-20, repeated wavelengths go, and the
     points are sorted, so the spectrum stays positive at every age. Lists are fine too."""

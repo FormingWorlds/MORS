@@ -432,8 +432,9 @@ def _files(folder):
 
 def test_download_phoenix_unpacks_one_composition_once(phoenix_archive):
     """The archive of the composition is unpacked into its own folder, and nothing else stays. A
-    second call fetches nothing; `force` fetches and unpacks again, also over a damaged folder."""
-    folder = data.DownloadPhoenix()
+    second call fetches nothing; `force` fetches and unpacks again, also over a damaged folder,
+    and works without any earlier download."""
+    folder = data.DownloadPhoenix(force=True)
     names = [f'{SUN}/LTE_T0{teff}_{SUN}.txt' for teff in (5700, 5800)]
     assert folder == phoenix_archive.folder / SUN
     assert _files(phoenix_archive.folder) == dict.fromkeys(names, 'first')

@@ -84,10 +84,11 @@ def test_a_star_of_1_myr_gets_the_spectrum_of_its_own_low_gravity(toy_grid):
 @pytest.mark.parametrize('logg, edge', [(2.0, 3.0), (7.5, 6.0)])
 def test_a_log_g_outside_the_grid_takes_the_edge(toy_grid, logg, edge):
     """A star larger or smaller than the grid covers gets the spectrum at log g 3 or 6."""
+    wl, fl = toy_grid.spectrum(2300.0, logg)
+    np.testing.assert_allclose(fl, toy_surface(wl, 2300.0, edge), rtol=1e-7)
     np.testing.assert_array_equal(
         toy_grid.ln_bins(2350.0, logg), toy_grid.ln_bins(2350.0, edge)
     )
-    assert np.isfinite(toy_grid.ln_bins(2350.0, logg)).all()
 
 
 @pytest.mark.physics_invariant
@@ -181,6 +182,8 @@ def test_every_composition_has_an_archive_in_the_library(FeH, alpha, teffs):
     'FeH, alpha, teffs, point, warned',
     [
         (-0.12, 0.33, (5800.0,), (0.0, 0.4), False),
+        (0.0, -0.9, (5800.0,), (0.0, -0.2), False),
+        (0.0, 9.0, (5800.0,), (0.0, 1.2), False),
         (0.4, 0.6, (), (0.5, 0.0), True),
         (-4.0, 0.2, (), (-4.0, 0.0), True),
         (0.0, 0.4, (3499.0, 5800.0), (0.0, 0.0), True),

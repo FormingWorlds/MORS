@@ -31,7 +31,7 @@ The factor $q$ has 4 parts in wavelength. Each part uses the best source for its
 | 300 nm to 2.5 μm | $(R / R_0)^2\, S(\lambda; T, g) / S(\lambda; T_0, g_0)$ | the light of the visible surface; the library covers it |
 | above 2.5 μm | the ratio of 2 black bodies of $T$ and $T_0$, at the median level of the factor from 2.36 to 2.5 μm | the library ends at 2.5 μm |
 
-The last number, $k$, makes the sum over all wavelengths equal to the light of the track, $L / (4 \pi a^2)$ with $a$ = 1 au. For a PHOENIX star of solar composition above 2,300 K, $k$ is close to 1: 0.97 to 1.06 for 26 stars on both sets of tracks. A difference above 10 % is an error there: the track and the library do not belong together. For an observed star, $k$ also holds the difference in brightness between the star and its track, and a large one gives only a warning.
+The number $k$ makes the sum over all wavelengths equal to the light of the track, $L / (4 \pi a^2)$ with $a$ = 1 au. For a PHOENIX star of solar composition above 2,300 K, $k$ is close to 1: 0.97 to 1.06 for 26 stars on both sets of tracks. A difference above 10 % is an error there: the track and the library do not belong together. For an observed star, $k$ also holds the difference in brightness between the star and its track, and a large one gives only a warning.
 
 At $t$ = today, $q$ is 1 at every wavelength. An observed star then keeps its colours, but its total is that of the track. For the Sun, each flux is 1.075 times the observed one ([test](../Validation/photosphere.md#an-observed-star-keeps-its-observed-colours-today)).
 
