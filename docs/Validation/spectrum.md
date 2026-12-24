@@ -5,7 +5,7 @@
 This page checks spectral band integration in `mors.spectrum`.
 `Spectrum.CalcBandFluxes` integrates stellar spectra over defined wavelength intervals (X-ray, EUV, UV, Planck, and bolometric).
 Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance.
-If this part of the code is wrong, the band fluxes of the stellar spectrum are wrong, and so is the spectrum that MORS scales from them.
+If this part of the code is wrong, the band fluxes of a stellar spectrum are wrong.
 The case below says why the check exists, what it tests, how we know the right answer and why it matters; a box "Test details" ends the case.
 
 ## Band integral of a constant spectrum
@@ -16,7 +16,7 @@ The case below says why the check exists, what it tests, how we know the right a
 
 **How we know the right answer.** The integral of 1 over an interval is the length of the interval. A dropped bin width or a wrong wavelength unit changes the integral by far more than the `rtol=1e-12` tolerance.
 
-**Why it matters.** With the Spada tracks, PROTEUS calls `CalcBandFluxes` on the modern spectrum of the star. In MORS, `FitModernProperties` in `mors.synthesis` calls it too.
+**Why it matters.** `FitModernProperties` in `mors.synthesis` calls `CalcBandFluxes` on the spectrum of a star to estimate its rotation percentile.
 
 ![Band integrals of a unit spectrum against the band widths](../assets/validation/mors_spectrum_constant_integrand.svg#only-light){ width="80%" }
 ![Band integrals of a unit spectrum against the band widths](../assets/validation/mors_spectrum_constant_integrand_dark.svg#only-dark){ width="80%" }

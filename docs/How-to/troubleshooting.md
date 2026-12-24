@@ -106,6 +106,20 @@ mors download baraffe
 
 ---
 
+### PHOENIX spectra are missing or damaged
+
+**Symptom:** `FileNotFoundError: LTE_T... is missing in ...`, or a PHOENIX file cannot be read.
+
+**Cause:** The folder of the composition holds only a part of the files. MORS looks for the folder and does not check each file in it.
+
+**Fix:** Download the composition again. `--force` replaces the folder:
+
+```sh
+mors download phoenix --feh 0.0 --alpha 0.0 --force
+```
+
+---
+
 ### `ValueError: Unrecognised folder name`
 
 **Symptom:**

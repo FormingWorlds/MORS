@@ -15,7 +15,7 @@ The host star is not static in PROTEUS simulations; its luminosity, radius, temp
 - The **stellar radius and effective temperature** at the current age, used to compute the planetary energy budget
 - The **bolometric instellation** at the planet's orbital distance, which drives the atmospheric energy balance
 - The **XUV flux** (X-ray + EUV) as a function of stellar age and rotation, which drives atmospheric escape
-- A **historical stellar spectrum** at the current age, constructed by scaling a modern reference spectrum using the MORS activity tracks
+- The **stellar spectrum** at the current age, from the spectrum of the star today and its change since then
 
 MORS is selected by setting `star.module = 'mors'` in the PROTEUS configuration file.
 
@@ -44,7 +44,7 @@ Exactly one of the two carries a value; `rot_pcntle` defaults to the 50th (media
 
 ## Stellar spectrum
 
-PROTEUS requires a modern reference spectrum to initialise the spectral synthesis. This can be a custom stellar spectrum scaled to 1 AU, or an automatically downloaded stellar spectrum. There are three automatic options, configured via `star.mors.spectrum_source`:
+PROTEUS needs the spectrum of the star at its age of today, `star.mors.age_now`. This can be your own spectrum at 1 AU, or a downloaded one. There are 3 automatic options, configured via `star.mors.spectrum_source`:
 
 | Setting | Behaviour |
 |---|---|
@@ -67,9 +67,17 @@ At each PROTEUS iteration, `update_stellar_quantities` updates the following:
 
 Ages are passed in years to Baraffe methods and in Myr to Spada methods.
 
-## Spectral synthesis during the simulation
+## Spectrum during the simulation
 
-For Spada tracks, historical spectra are computed by scaling the modern reference spectrum band-by-band using `mors.synthesis.CalcScaledSpectrumFromProps`. For Baraffe tracks, spectral synthesis uses `BaraffeTrack.BaraffeSpectrumCalc`, which scales the modern spectrum by the ratio of historical to modern bolometric luminosity. No band-resolved scaling is available.
+`mors.StarLight` gives the spectrum at each age, for Spada and for Baraffe tracks. [The spectrum of a star at any age](spectral_synthesis.md) explains the method. For each part of the spectrum it uses:
+
+| Wavelength | Spada | Baraffe |
+|---|---|---|
+| X-ray and extreme ultraviolet, below 92 nm | `Lx`, `Leuv1` and `Leuv2` of the track | total light of the track |
+| 92 to 300 nm | total light of the track | total light of the track |
+| above 300 nm | PHOENIX spectra at the temperature and gravity of the track, a black body above 2.5 μm | the same |
+
+The sum over all wavelengths is the bolometric instellation of the track. PROTEUS scales the spectrum to the orbit of the planet. Each star needs the PHOENIX files of its composition, also a star with an observed spectrum.
 
 ## See also
 

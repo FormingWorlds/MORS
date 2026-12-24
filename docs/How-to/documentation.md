@@ -94,5 +94,15 @@ nav:
 
 ```
 
+## Making the figures again
+
+The figures in `docs/assets/star/` come from a script that calls `mors.StarLight`. Run it after a change of the code or of the data behind them:
+
+```console
+python tools/plot_star_light.py --output output_files/star_light/ --docs
+```
+
+The plots in `docs/assets/validation/` come from the validation tests; [Plots written by the tests](../Validation/index.md#plots-written-by-the-tests) gives that command.
+
 !!! info "Documentation files are relative to `docs/` directory"
     Zensical looks for documentation files relative to the `docs/` directory. In `mkdocs.yml`, add files like this: `Tutorials/model_sun.md` and not like this: `docs/Tutorials/model_sun.md`.

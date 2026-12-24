@@ -34,11 +34,12 @@ Install MORS with the development dependencies:
 pip install -e .[develop]
 ```
 
-Download the stellar evolution data (required for the `integration` tier):
+Download the evolution tracks and the PHOENIX spectra (required for the `integration` tier):
 
 ```bash
 export FWL_DATA=/path/to/your/data
 mors download all
+mors download phoenix
 ```
 
 ### Run the pull-request tiers
@@ -91,7 +92,7 @@ python tools/check_test_quality.py --physics-invariant-status
 
 ## Current test files
 
-The suite runs about 270 tests and covers roughly 99% of the source. The mocked
+The suite runs about 420 tests and covers roughly 99% of the source. The mocked
 unit tier runs on every pull request; the real-model integration tier runs
 nightly.
 
@@ -100,9 +101,13 @@ nightly.
 - `test_spectrum.py`: the `Spectrum` class and band helpers. Wavelength-to-band
   lookup, surface / 1 AU flux scaling, Planck surface flux, spectrum
   sanitisation, band integration, spectral extensions, and TSV round-trip.
-- `test_synthesis.py`: spectral synthesis. Flux-budget closure, band-scale
-  factors, per-band rescaling, and the modern-property fit, with the stellar
-  model mocked.
+- `test_photosphere_unit.py`: the spectrum of a star at any age, with small made-up
+  spectra and a made-up star (`toy_star.py`). The total light, the shape today,
+  the join of the black body, the limits of the input, and the update rule.
+- `test_phoenix.py`: interpolation of the PHOENIX spectra, the edges of the
+  library, and the choice of the composition, with the same made-up spectra.
+- `test_synthesis.py`: band fluxes. Flux-budget closure and the fit of the
+  rotation percentile, with the stellar model mocked.
 - `test_physicalmodel.py`: rotation, activity, and high-energy emission. The
   X-ray, EUV, and Lyman-alpha luminosities, the Rossby number and convective
   turnover time, the core and envelope torques, the mass-loss and escape
@@ -114,8 +119,8 @@ nightly.
   the member stars mocked.
 - `test_miscellaneous.py`: shared helpers. Index lookups, array loading, the
   activity lifetime, and the integrated-emission fluence.
-- `test_data.py`: evolutionary-track download, with the network and filesystem
-  mocked.
+- `test_data.py`: download of the evolutionary tracks and the PHOENIX spectra, with
+  the network mocked.
 - `test_cli.py`: the command-line interface, with the downloads mocked.
 - `test_logs.py`: the logger setup and the exception hook.
 
@@ -130,6 +135,9 @@ nightly.
 - `test_star.py`: the coupled `Star` model. Pins the solar luminosity in cgs for
   a solar-mass star at the solar age and the model output for both
   time-integration methods, and exercises the full quantity-getter surface.
+- `test_photosphere.py`: the spectrum of a star at any age, with real tracks and
+  real PHOENIX and solar spectra. Compares the total light, the colours and the
+  change of the spectrum with tracks and observations.
 
 ## Validation anchors
 
@@ -142,8 +150,9 @@ analytical limit that anchors its reference-pinned test. The
 [rotation evolution](../Validation/rotevo.md),
 [activity and habitable zone](../Validation/physicalmodel.md),
 [cluster percentiles](../Validation/cluster.md),
+[light of a star at any age](../Validation/photosphere.md),
 [Spectrum](../Validation/spectrum.md), and
-[spectral synthesis](../Validation/synthesis.md).
+[band fluxes](../Validation/synthesis.md).
 
 ## Continuous integration
 

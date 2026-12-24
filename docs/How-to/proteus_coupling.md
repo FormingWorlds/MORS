@@ -1,6 +1,6 @@
 # Coupling to PROTEUS
 
-This page is the practical recipe for using MORS inside a [PROTEUS](https://proteus-framework.org/PROTEUS) coupled run: which configuration blocks matter, what each setting does, and which combinations are valid. For how MORS behaves once it is coupled, the track model, the per-iteration quantities, and the spectral synthesis, see [Coupling to PROTEUS (explanation)](../Explanations/proteus.md).
+This page is the practical recipe for using MORS inside a [PROTEUS](https://proteus-framework.org/PROTEUS) coupled run: which configuration blocks matter, what each setting does, and which combinations are valid. For how MORS behaves once it is coupled, the track model, the per-iteration quantities, and the spectrum, see [Coupling to PROTEUS (explanation)](../Explanations/proteus.md).
 
 The MORS wrapper lives in the PROTEUS repository (`src/proteus/star/wrapper.py`), not in MORS itself. This page documents the MORS side of the contract: the `[star]` and `[star.mors]` configuration that the wrapper reads.
 
@@ -44,17 +44,17 @@ Rotation drives the XUV history on Spada tracks. Set it with exactly one of two 
 
 Exactly one of `rot_pcntle` and `rot_period` must carry a value. `rot_pcntle` defaults to 50 (the median rotator), so leaving both keys out is valid and selects the median rotation without raising an error. Setting both to a value raises a configuration error, and so does nulling `rot_pcntle` (setting `rot_pcntle = "none"`) while leaving `rot_period` unset. This check runs for every MORS configuration regardless of the chosen tracks. Baraffe tracks have no rotation model, so the value does not affect the evolution, but the setting is still validated.
 
-## Choosing the reference spectrum
+## Choosing the spectrum of today
 
-`star.mors.spectrum_source` selects the modern reference spectrum that the historical spectra are scaled from:
+`star.mors.spectrum_source` selects the spectrum that the star has at its age of today, `star.mors.age_now`:
 
 | Setting | Behaviour |
 |---|---|
-| `"solar"` | Modern or historical solar reference spectrum (set `star.mors.star_name`) |
+| `"solar"` | Spectrum of the Sun, today or at another age (set `star.mors.star_name`) |
 | `"muscles"` | [MUSCLES](https://archive.stsci.edu/hlsp/muscles) observed spectrum (set `star.mors.star_name`) |
 | `"phoenix"` | [PHOENIX](https://phoenix.astro.physik.uni-goettingen.de/) synthetic spectrum from stellar parameters |
 
-For `"solar"` and `"muscles"`, set `star.mors.star_name` to the target star (for the solar reference, `star_name = "sun"`). `"phoenix"` instead builds the spectrum from stellar parameters and does not need `star_name`. PROTEUS rescales the chosen spectrum to the planet's orbital separation. Fuller detail on stellar spectra is in the [PROTEUS data reference](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
+For `"solar"` and `"muscles"`, set `star.mors.star_name` to the target star (for the Sun, `star_name = "sun"`). `"phoenix"` instead builds the spectrum from stellar parameters and does not need `star_name`. At another age, MORS changes the spectrum with the track of the star and the [PHOENIX spectra](../Explanations/spectral_synthesis.md), so each star needs the PHOENIX files of its composition. PROTEUS scales the result to the orbit of the planet. Fuller detail on stellar spectra is in the [PROTEUS data reference](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
 
 ## Common pitfalls
 
@@ -65,7 +65,7 @@ For `"solar"` and `"muscles"`, set `star.mors.star_name` to the target star (for
 
 ## Next step
 
-See [Coupling to PROTEUS (explanation)](../Explanations/proteus.md) for the track model, the quantities MORS updates each iteration, and how the historical spectrum is synthesised.
+See [Coupling to PROTEUS (explanation)](../Explanations/proteus.md) for the track model, the quantities MORS updates each iteration, and how the spectrum at each age is made.
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
 

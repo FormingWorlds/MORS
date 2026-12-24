@@ -82,6 +82,14 @@ mors download spada
 mors download baraffe
 ```
 
+### Stellar spectra
+
+The [spectrum of a star](stellar_spectrum.md) also needs the PHOENIX model spectra. The library has one archive per composition, [52 in all](https://zenodo.org/records/17674612). This command downloads the one of solar composition (282 MB) into `$FWL_DATA/star/spectra/phoenix/`:
+
+```sh
+mors download phoenix
+```
+
 ### Data location
 
 By default, MORS stores data according to the [XDG Base Directory specification](https://specifications.freedesktop.org/basedir-spec/latest/). To check where data will be stored on your system:
