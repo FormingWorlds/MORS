@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 
 import numpy as np
+from scipy.integrate import cumulative_trapezoid
 
 import mors.constants as const
 from mors.data import DownloadPhoenix, phoenix_composition, phoenix_data_dir
@@ -41,6 +42,11 @@ def ln_planck_ratio(wl, teff: float, teff_ref: float):
         const.h_SI * const.c_SI / (const.k_SI * T * wl * 1e-9) for T in (teff, teff_ref)
     )
     return x_ref - x + np.log(np.expm1(-x_ref) / np.expm1(-x))
+
+
+def light_between(wl, fl, edges) -> np.ndarray:
+    """Light [erg s-1 cm-2] between each pair of `edges` [nm] of the flux `fl` per nm at `wl`."""
+    return np.diff(np.interp(edges, wl, cumulative_trapezoid(fl, wl, initial=0)))
 
 
 def phoenix_to_grid(FeH: float, alpha: float, teffs=()) -> tuple[float, float]:
@@ -97,11 +103,12 @@ class PhoenixGrid:
             if not (self.folder / name).is_file():
                 raise FileNotFoundError(
                     f'{name} is missing in {self.folder}. Fetch the spectra again with '
-                    f'`mors download phoenix --feh {self.FeH} --alpha {self.alpha} --force`.'
+                    f'`mors download phoenix --feh {self.FeH} --alpha {self.alpha} --force`. '
+                    'For [alpha/M] other than 0 the library has 3500 to 8000 K only: name the '
+                    'temperatures of the star in `teffs` of `LoadPhoenixGrid`.'
                 )
             wl, fl = np.loadtxt(self.folder / name, comments='#', usecols=(0, 1), unpack=True)
-            light = np.append(0.0, np.cumsum(0.5 * (fl[1:] + fl[:-1]) * np.diff(wl)))
-            bins = np.diff(np.interp(WL_BINS, wl, light)) / np.diff(WL_BINS)
+            bins = light_between(wl, fl, WL_BINS) / np.diff(WL_BINS)
             ln_flux = np.log(np.maximum(fl, 1e-30))
             self._files[name] = {'wl': wl, 'spectrum': ln_flux, 'bins': np.log(bins)}
         return self._files[name]
@@ -125,7 +132,7 @@ class PhoenixGrid:
     def spectrum(self, teff: float, logg: float) -> tuple[np.ndarray, np.ndarray]:
         """Wavelengths [nm] and flux [erg s-1 cm-2 nm-1] at the resolution of the files."""
         wl, ln_flux = self._interpolate(teff, logg, 'spectrum')
-        return wl, np.exp(ln_flux)
+        return wl.copy(), np.exp(ln_flux)
 
 
 def LoadPhoenixGrid(

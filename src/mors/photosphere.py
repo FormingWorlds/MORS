@@ -34,7 +34,8 @@ WL_PHOENIX_END = 2500.0  # and ends here [nm]
 WL_END = 1.0e6  # every spectrum reaches 1 mm [nm]
 JOIN_WINDOW = 1.06  # a black body has the median level of this last factor in wavelength
 DLN_FAR = 0.015  # step in ln(wavelength) of the black body
-LEVEL_MAX = 0.1  # difference in total light between spectrum and track that is an error
+WL_LAST_MIN = 1000.0  # a given spectrum must have light up to this wavelength at least [nm]
+TOTAL_DIFF_MAX = 0.1  # difference in total light between spectrum and track that is an error
 FLUX_MIN = 1.0e-20  # floor of the flux today, as in `Spectrum` [erg s-1 cm-2 nm-1]
 DTEFF_MAX = 50.0  # change of Teff that needs a new spectrum [K]
 DLOGG_MAX = 0.1  # change of log10(g) that needs a new spectrum [dex]
@@ -46,7 +47,9 @@ class StarState(NamedTuple):
     teff: float  # effective temperature [K]
     radius: float  # radius [Rsun]
     logg: float  # surface gravity, log10(g [cm s-2])
-    flux: np.ndarray  # flux at 1 au in the bands X-ray, EUV1, EUV2 and all light [erg s-1 cm-2]
+    # Flux at 1 au [erg s-1 cm-2] in the bands X-ray, EUV1 and EUV2 (NaN when the track has none)
+    # and of all light
+    flux: np.ndarray
 
 
 class StarLight:
@@ -62,8 +65,8 @@ class StarLight:
     age_now : float
         Age at which the star has the spectrum `wl`, `fl` [Myr].
     wl, fl : np.ndarray, optional
-        Spectrum today at 1 au: wavelength [nm] and flux [erg s-1 cm-2 nm-1]. Without them it
-        is the PHOENIX spectrum of the star at `age_now`.
+        Spectrum today at 1 au: wavelength [nm] and flux [erg s-1 cm-2 nm-1], with light up to
+        1000 nm at least. Without them it is the PHOENIX spectrum of the star at `age_now`.
 
     Attributes
     ----------
@@ -77,14 +80,15 @@ class StarLight:
     Raises
     ------
     ValueError
-        The spectrum has no light, or a wavelength or flux out of range.
+        The spectrum has no light, a wavelength or flux out of range or ends too early, or an
+        age is not above 0.
     """
 
     def __init__(self, track, grid: PhoenixGrid, age_now: float, wl=None, fl=None):
         self.track, self.grid = track, grid
         self.now = self.state(age_now)
-        self.calibrated = wl is None and grid.FeH == grid.alpha == 0  # see _check_level
-        if wl is None:
+        self.total_must_match = wl is None and grid.FeH == grid.alpha == 0  # see _check_total
+        if wl is None and fl is None:
             wl, fl = grid.spectrum(self.now.teff, self.now.logg)
             fl = ScaleTo1AU(fl, self.now.radius * const.Rsun / 100)
 
@@ -98,6 +102,11 @@ class StarLight:
                 'The stellar spectrum of today has a wavelength or flux out of range'
             )
         end = self.wl_black_body = wl[lit][-1]  # above the last light it is a black body [nm]
+        if end < WL_LAST_MIN:
+            raise ValueError(
+                f'The stellar spectrum of today ends at {end:.4g} nm; it must reach '
+                f'{WL_LAST_MIN:.0f} nm to set the level of the infrared light'
+            )
         self.wl, self.fl_now = wl[wl <= end], fl[wl <= end]
         if end < WL_END:
             join = lit & (wl >= end / JOIN_WINDOW)
@@ -111,11 +120,13 @@ class StarLight:
 
     def state(self, age: float) -> StarState:
         """The star at `age` [Myr]."""
+        if not 0 < age < np.inf:
+            raise ValueError(f'The age of a star must be above 0 Myr, got {age}')
         track = self.track
         if isinstance(track, BaraffeTrack):
             mass, years = track.mstar, age * 1e6
             teff, radius = track.BaraffeStellarTeff(years), track.BaraffeStellarRadius(years)
-            lum = [track.BaraffeLuminosity(years) * const.LbolSun] * 4
+            lum = [np.nan] * 3 + [track.BaraffeLuminosity(years) * const.LbolSun]
         else:
             mass, names = track.Mstar, ('Teff', 'Rstar', 'Lx', 'Leuv1', 'Leuv2', 'Lbol')
             teff, radius, *lum = (track.Value(age, name) for name in names)
@@ -123,7 +134,9 @@ class StarLight:
         return StarState(float(teff), float(radius), log_g(mass, radius), flux)
 
     def outdated(self, age_last: float, age: float) -> bool:
-        """Whether the star changed so much from `age_last` to `age` [Myr] that it needs a new spectrum."""
+        """Whether Teff or log g changed so much from `age_last` to `age` [Myr] that the
+        photosphere needs a new spectrum. The X-ray and extreme-ultraviolet light, which follows
+        the rotation, can change by a factor of 50 while this is False."""
         last, new = self.state(age_last), self.state(age)
         return abs(new.teff - last.teff) > DTEFF_MAX or abs(new.logg - last.logg) > DLOGG_MAX
 
@@ -139,8 +152,10 @@ class StarLight:
         level = np.median(ln_bins[join] - ln_planck_ratio(WL_MID[join], star.teff, now.teff))
         ratio[far] = area * np.exp(ln_planck_ratio(wl[far], star.teff, now.teff) + level)
         below = wl < WL_PHOT
-        band = np.searchsorted(WL_XUV, wl[below], side='right')
-        ratio[below] = (star.flux / now.flux)[band]
+        light = star.flux / now.flux
+        # A band that the track does not have follows all light
+        light = np.where(np.isfinite(light), light, light[-1])
+        ratio[below] = light[np.searchsorted(WL_XUV, wl[below], side='right')]
         return ratio
 
     def spectrum(self, age: float) -> tuple[np.ndarray, np.ndarray]:
@@ -148,7 +163,7 @@ class StarLight:
         star = self.state(age)
         fl = self.fl_now * self.change(star)
         k = star.flux[-1] / np.trapezoid(fl, self.wl)
-        self._check_level(k, min(star.teff, self.now.teff))
+        self._check_total(k, min(star.teff, self.now.teff))
         fl *= k
         total = np.trapezoid(fl, self.wl)
         if not (fl.min() >= 0 and np.isclose(total, star.flux[-1], rtol=1e-6, atol=0)):
@@ -156,18 +171,18 @@ class StarLight:
                 f'The stellar spectrum at {age:.4g} Myr has a flux below 0 or a total of '
                 f'{total:.6g} erg s-1 cm-2, and the track has {star.flux[-1]:.6g}'
             )
-        return self.wl, fl
+        return self.wl.copy(), fl
 
-    def _check_level(self, k: float, teff: float) -> None:
+    def _check_total(self, k: float, teff: float) -> None:
         """Compare the total light before the scaling, 1 / `k`, with that of the track.
 
         For a PHOENIX star of solar composition with the Teff, radius and log g of its track
-        (`calibrated`) both agree within 9 % above 2300 K, the coolest file. For another
+        (`total_must_match`) both agree within 9 % above 2300 K, the coolest file. For another
         spectrum `k` holds its own calibration.
         """
-        if abs(1 / k - 1) <= LEVEL_MAX:
+        if abs(1 / k - 1) <= TOTAL_DIFF_MAX:
             return
         text = f'The total of the stellar spectrum is {1 / k:.3g} times that of the track'
-        if self.calibrated and teff >= TEFF_GRID[0]:
+        if self.total_must_match and teff >= TEFF_GRID[0]:
             raise ValueError(text)
         log.warning(f'{text}. The spectrum is scaled to the track.')

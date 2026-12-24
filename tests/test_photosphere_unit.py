@@ -479,6 +479,8 @@ def test_a_changed_result_does_not_change_the_star(toy_grid):
     light = _light(toy_grid)
     for spectrum in (lambda: light.spectrum(10.0), lambda: toy_grid.spectrum(5800.0, 4.5)):
         first = [column.copy() for column in spectrum()]
-        for column in spectrum():
+        changed = spectrum()
+        for column in changed:
             column *= 10.0
+        assert changed[0][0] > 5 * first[0][0]
         np.testing.assert_array_equal(spectrum(), first)

@@ -458,7 +458,7 @@ def test_download_phoenix_refuses_a_composition_outside_the_library(phoenix_arch
 
 def test_download_phoenix_uses_the_given_data_root(phoenix_archive, tmp_path):
     """The folder and the fetch of the archive have the same data root."""
-    data.DownloadPhoenix(data_root=tmp_path)
+    assert data.DownloadPhoenix(data_root=tmp_path) == phoenix_archive.folder / SUN
     assert phoenix_archive.fetches == 1 and set(phoenix_archive.roots) == {tmp_path}
 
 
@@ -469,6 +469,7 @@ def test_a_forced_download_that_is_killed_leaves_no_part_of_the_old_spectra(
     import shutil
 
     folder = data.DownloadPhoenix()
+    assert len(_files(folder)) == 2
 
     def killed(path, *args, **kwargs):
         if Path(path) == folder:  # half of the files are gone when the kill comes

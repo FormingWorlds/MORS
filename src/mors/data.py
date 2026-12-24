@@ -3,7 +3,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 import os
-import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -233,14 +232,14 @@ def DownloadPhoenix(
     log.info(f'Fetching PHOENIX spectra: {archive}')
     path = fetcher.fetch(archive)
 
-    # Each call unpacks into its own directory, so neither a killed nor a parallel call can
-    # leave a part of the spectra under the final name.
+    # Unpack apart, so no killed or parallel call leaves a part of the spectra under the final
+    # name. `tmp` has mode 0700; a new directory inside it gets the usual mode.
     with tempfile.TemporaryDirectory(prefix=f'{folder.name}.', dir=folder.parent) as tmp:
         new = Path(tmp) / folder.name
         with zipfile.ZipFile(path) as spectra:
             spectra.extractall(new)
         if force and folder.exists():
-            shutil.rmtree(folder)
+            folder.rename(Path(tmp) / 'old')
         try:
             new.rename(folder)
         except OSError:
