@@ -29,7 +29,7 @@ keywords = ["exoplanet", "stellar evolution"]
 requires-python = '>=3.11'
 dependencies = [
   'click',
-  'fwl-io>=26.7.22',
+  'fwl-io>=26.10.12',
   'matplotlib',
   'numpy>=2.0.0',
   'platformdirs',
@@ -44,6 +44,7 @@ develop = [
   "coverage[toml]",
   # the nightly keys, fetches and checks its data with fwl-io cache
   "fwl-io>=26.10.22",
+  "hypothesis",
   "pip-tools",
   "pytest",
   "pytest-cov",

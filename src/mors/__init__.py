@@ -17,9 +17,11 @@ except ImportError:
 
 from .baraffe import *
 from .cluster import Cluster
-from .data import DownloadEvolutionTracks
+from .data import DownloadEvolutionTracks, DownloadPhoenix
 from .miscellaneous import ActivityLifetime, IntegrateEmission, Load, ModelCluster
 from .parameters import NewParams, PrintParams
+from .phoenix import LoadPhoenixGrid, PhoenixGrid
+from .photosphere import StarLight, StarState
 from .physicalmodel import (
     ExtendedQuantities,
     Leuv,

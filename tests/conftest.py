@@ -9,8 +9,10 @@ from __future__ import annotations
 import copy
 
 import pytest
+from toy_star import write_phoenix_files
 
 from mors import parameters
+from mors.phoenix import PhoenixGrid
 
 
 def pytest_sessionstart(session):
@@ -33,3 +35,12 @@ def _restore_params_default():
     yield
     parameters.paramsDefault.clear()
     parameters.paramsDefault.update(snapshot)
+
+
+@pytest.fixture
+def toy_grid(tmp_path):
+    """Toy PHOENIX grid for every age of the toy star, plus the cool and the hot edge."""
+    write_phoenix_files(tmp_path, (2300, 2400, 11800, 12000), (3.0, 3.5, 4.0, 5.5, 6.0))
+    return PhoenixGrid(
+        write_phoenix_files(tmp_path, range(3700, 5901, 100), (4.0, 4.5)), 0.0, 0.0
+    )

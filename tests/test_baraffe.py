@@ -205,14 +205,18 @@ def test_baraffe_spectrum_scales_linearly_with_luminosity():
     modern_flux = [1.0, 2.5, 4.0]
     lstar_modern = 1.0  # Lsun reference
     young_age = 1.0e6  # yr, pre-main-sequence contraction, clips to tmin
-    scaled = track.BaraffeSpectrumCalc(young_age, lstar_modern, modern_flux)
+    with pytest.warns(DeprecationWarning, match='use mors.StarLight'):
+        scaled = track.BaraffeSpectrumCalc(young_age, lstar_modern, modern_flux)
     assert np.all(scaled > 0.0)
     # The scaling is a single per-element factor, so output ratios track input
     # ratios: entry 2 (4.0) must be 4.0 / 1.0 times entry 0 (1.0).
     assert_allclose(scaled[2] / scaled[0], modern_flux[2] / modern_flux[0], rtol=1e-12)
     # Doubling the modern reference luminosity halves the scaled flux: the
     # reference enters as a divisor, so an accidental multiply would double it.
-    scaled_double_ref = track.BaraffeSpectrumCalc(young_age, 2.0 * lstar_modern, modern_flux)
+    with pytest.warns(DeprecationWarning):
+        scaled_double_ref = track.BaraffeSpectrumCalc(
+            young_age, 2.0 * lstar_modern, modern_flux
+        )
     assert_allclose(scaled_double_ref, 0.5 * scaled, rtol=1e-12)
 
 
@@ -278,7 +282,8 @@ def test_modern_spectrum_load_reads_and_copies(tmp_path):
         fh.write('# header line one\n# header line two\n')
         for w, f in zip(wl, fl):
             fh.write(f'{w}\t{f}\n')
-    out_wl, out_fl = baraffe.ModernSpectrumLoad(str(src), str(dst))
+    with pytest.warns(DeprecationWarning, match='numpy.loadtxt .* mors.StarLight'):
+        out_wl, out_fl = baraffe.ModernSpectrumLoad(str(src), str(dst))
     # The destination is a faithful byte copy of the source input.
     assert dst.exists()
     assert dst.read_bytes() == src.read_bytes()
@@ -296,6 +301,6 @@ def test_modern_spectrum_load_missing_input_raises(tmp_path):
     """
     missing = tmp_path / 'does_not_exist.sflux'
     dst = tmp_path / 'out.sflux'
-    with pytest.raises(FileNotFoundError):
+    with pytest.warns(DeprecationWarning), pytest.raises(FileNotFoundError):
         baraffe.ModernSpectrumLoad(str(missing), str(dst))
     assert not dst.exists()

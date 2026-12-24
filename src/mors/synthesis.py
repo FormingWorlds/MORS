@@ -2,6 +2,7 @@
 
 # Import system libraries
 import numpy as np
+import warnings
 from copy import deepcopy
 from scipy.optimize import minimize
 
@@ -20,6 +21,8 @@ from mors.physicalmodel import Lxuv
 
 def GetProperties(Mstar:float, pctle:float, age:float):
     """Calculate properties of star for a given rotation percentile and  age
+
+    The rotation rate is that of the percentile at 1 Myr for every age.
 
     Parameters
     ----------
@@ -81,7 +84,7 @@ def GetProperties(Mstar:float, pctle:float, age:float):
 
 
 def CalcBandScales(modern_dict:dict, historical_dict):
-    """Get band scale factors for historical spectrum
+    """Get band scale factors for historical spectrum. Deprecated: use `mors.StarLight`.
 
     Parameters
     ----------
@@ -96,6 +99,8 @@ def CalcBandScales(modern_dict:dict, historical_dict):
         Dictionary of band scale factors
     """
 
+    warnings.warn('CalcBandScales is deprecated, use mors.StarLight', DeprecationWarning, 2)
+
     # Get scale factors
     Q_dict = {}
     for key in spec.bands_limits.keys():
@@ -104,7 +109,7 @@ def CalcBandScales(modern_dict:dict, historical_dict):
     return Q_dict
 
 def CalcScaledSpectrumFromProps(modern_spec:spec.Spectrum, modern_dict:dict, historical_dict:dict):
-    """Scale a stellar spectrum according to stellar properties.
+    """Scale a stellar spectrum according to stellar properties. Deprecated: use `mors.StarLight`.
 
     Returns a new Spectrum object containing the historical fluxes.
 
@@ -123,6 +128,9 @@ def CalcScaledSpectrumFromProps(modern_spec:spec.Spectrum, modern_dict:dict, his
         Spectrum object containing data for historical fluxes
     """
 
+    warnings.warn(
+        'CalcScaledSpectrumFromProps is deprecated, use mors.StarLight', DeprecationWarning, 2
+    )
     log.debug("Calculating scaled spectrum from properties")
 
     # Get scale factors relative to modern spectrum
