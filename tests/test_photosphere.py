@@ -168,8 +168,10 @@ def test_the_light_of_the_spectrum_is_the_luminosity_of_the_track(validation_plo
 def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validation_plot):
     """The light at 10 Myr of a star whose known spectrum is that of 4.567 Gyr agrees with the
     PHOENIX spectrum at the Teff and log g of 10 Myr (Husser et al. 2013): the share of the light
-    below 2.5 um within 2e-4 in each of 6 wide bands, and the light in 60 narrow bands within 2 %
-    (3.5 % in the first). The colour of today misses the first limit by a factor above 10."""
+    below 2.5 um within 2e-4 in each of 6 wide bands, and the share in each of 60 narrow bands
+    within 2 % (3.5 % in the first). The colour of today misses the first limit by a factor above
+    10. The share of all light above 2.5 um is what the library leaves of sigma Teff^4 within 0.01,
+    for the stars up to 1 solar mass, which have little light below 300 nm."""
     wide = np.array([300.1, 400, 500, 700, 1000, 1500, 2499.7])
     narrow = np.geomspace(300.1, 2499.7, 61)
 
@@ -186,6 +188,9 @@ def test_a_phoenix_star_at_10_myr_has_the_library_spectrum_of_that_age(validatio
         assert np.abs(shares(*today, wide) - shares(*library, wide)).max() > 2e-3, mass
         error = shares(*young, narrow) / shares(*library, narrow) - 1
         assert abs(error[0]) < 0.035 and np.abs(error[1:]).max() < 0.02, mass
+        rest = 1 - np.trapezoid(library[1], library[0]) / (5.670374419e-5 * star.teff**4)
+        above = _light_between(*young, [2500, 1e6])[0] / np.trapezoid(young[1], young[0])
+        assert mass > 1 or above == pytest.approx(rest, abs=0.01), mass
         errors[mass] = 100 * error
 
     def figure():
@@ -249,7 +254,8 @@ def test_a_star_of_100_myr_has_the_colours_of_the_pleiades(validation_plot):
     (Kamai et al. 2014, Table 2) at the V magnitude of the model, for 0.6 to 1.2 solar masses;
     1 solar mass today has the observed B-V and V-Ks of the Sun.
 
-    Distance 136.2 pc (Melis et al. 2014), E(B-V) = 0.04, A_V = 3.1 E(B-V), E(V-K) = 2.75 E(B-V).
+    Distance 136.2 pc (Melis et al. 2014). Dust of A_V = 0.12 mag, as in Kamai et al.: E(B-V) =
+    A_V / 3.1, and E(V-K) = 2.75 E(B-V) from Rieke & Lebofsky (1985).
     """
     table, e_bv, stars = _table('kamai_2014_table2.csv'), 0.04, []
     masses = (0.6, 0.8, 1.0, 1.2)

@@ -89,6 +89,7 @@ OPTIONAL_DEPS = {
 PHYSICS_SOURCES = {
     'baraffe.py',
     'cluster.py',
+    'phoenix.py',
     'photosphere.py',
     'physicalmodel.py',
     'rotevo.py',
@@ -108,7 +109,6 @@ UTILITY_SOURCES = {
     'logs.py',
     'miscellaneous.py',
     'parameters.py',
-    'phoenix.py',
 }
 
 

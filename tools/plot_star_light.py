@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 from functools import lru_cache
+from itertools import zip_longest
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -28,6 +29,7 @@ from matplotlib.colors import to_rgb
 
 import mors
 from mors.data import _fetcher
+from mors.phoenix import light_between
 from mors.photosphere import WL_PHOENIX_END, WL_PHOT, WL_XUV
 from mors.spectrum import PlanckFunction_surf
 
@@ -67,12 +69,6 @@ def star_light(mass: float, dataset: str | None = None, name: str = '', now: flo
     return mors.StarLight(track, mors.LoadPhoenixGrid(), now, *given)
 
 
-def light_between(wl, fl, edges):
-    """Light [erg s-1 cm-2] between each pair of `edges` [nm]."""
-    total = np.append(0.0, np.cumsum(0.5 * (fl[1:] + fl[:-1]) * np.diff(wl)))
-    return np.diff(np.interp(edges, wl, total))
-
-
 def smooth(wl, fl, edges):
     """Middle of each pair of `edges` [nm], and wavelength times mean flux there [W m-2]."""
     middle = np.sqrt(edges[1:] * edges[:-1])
@@ -110,8 +106,8 @@ def _spectra(ax, light, empty: bool) -> dict:
     return {'wavelength_nm': middle, **columns}
 
 
-def _rows(out_path, stars: dict, empty: bool):
-    """Save a figure with 1 row per star and return the numbers behind it."""
+def _rows(stars: dict, empty: bool) -> tuple:
+    """A figure with 1 row per star, and the numbers behind it."""
     fig, axes = plt.subplots(len(stars), 1, figsize=(8.0, 9.6), sharex=True)
     table = {}
     for ax, letter, (title, arguments) in zip(axes, 'abc', stars.items()):
@@ -123,27 +119,26 @@ def _rows(out_path, stars: dict, empty: bool):
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', ncols=6, fontsize=11,
                columnspacing=1.2, handlelength=1.4)  # fmt: skip
-    fig.savefig(out_path)
-    return table
+    return fig, table
 
 
-def make_grid(out_path, masses) -> dict:
+def make_grid(masses) -> tuple:
     """Spectra of 3 stars of `masses` [M_sun] at 6 ages, with a PHOENIX spectrum today."""
     title = '{} M$_\\odot$: {} at 10 Myr, {} at 4.6 Gyr'
     stars = {title.format(m, *TYPES[m]): (m,) for m in masses}
-    return _rows(out_path, stars, empty=True)
+    return _rows(stars, empty=True)
 
 
-def make_observed(out_path) -> dict:
+def make_observed() -> tuple:
     """Spectra of 3 stars at 6 ages, with an observed spectrum today."""
     stars = {
         f'{name}, {star[0]:.2g} M$_\\odot$, today {star[3]:.0f} Myr old': star
         for name, star in OBSERVED.items()
     }
-    return _rows(out_path, stars, empty=False)
+    return _rows(stars, empty=False)
 
 
-def make_joins(out_path) -> dict:
+def make_joins() -> tuple:
     """Steps at the 2 joins at 10 Myr: the factor at 300 nm for 2 stars with an observed spectrum,
     and the last PHOENIX value against the black body at 2.5 um for 0.1 and 1 solar mass."""
     fig, axes = plt.subplots(2, 2, figsize=(10.0, 8.0))
@@ -177,11 +172,10 @@ def make_joins(out_path) -> dict:
         table |= {f'{mass} wavelength_nm': wl[use], f'{mass} flux': fl[use]}
         table |= {f'{mass} black_body': black[use]}
     fig.tight_layout()
-    fig.savefig(out_path)
-    return table
+    return fig, table
 
 
-def make_factor(out_path) -> dict:
+def make_factor() -> tuple:
     """A star of 1 solar mass at 10 Myr: its light against that of the star of today, scaled to
     the same total, and the flux over the flux today per wavelength."""
     light, edges = star_light(1.0), np.geomspace(WL_PHOT, 1e4, 181)
@@ -212,12 +206,11 @@ def make_factor(out_path) -> dict:
         ax.set_title(f'({letter})', fontsize=12, loc='left')
     fig.tight_layout(rect=(0, 0, 1, 0.92))
     fig.legend(*left.get_legend_handles_labels(), loc='upper center', ncols=2)
-    fig.savefig(out_path)
-    return {'wavelength_nm': middle, 'one_factor_W_m2': one * today, 'star_W_m2': young,
-            'factor': young / today}  # fmt: skip
+    return fig, {'wavelength_nm': middle, 'one_factor_W_m2': one * today, 'star_W_m2': young,
+                 'factor': young / today}  # fmt: skip
 
 
-def make_young_star(out_path) -> dict:
+def make_young_star() -> tuple:
     """The star of docs/Tutorials/young_star.md: 4 spectra, and 2 parts of its light against age."""
     light, fine = star_light(1.0), np.geomspace(300.1, 1e4, 181)
     fig, (left, right) = plt.subplots(1, 2, figsize=(10.0, 5.4))
@@ -240,8 +233,7 @@ def make_young_star(out_path) -> dict:
     for ax, letter in ((left, 'a'), (right, 'b')):
         ax.set_title(f'({letter})', fontsize=12, loc='left')
         ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.03), ncols=2, fontsize=11)
-    fig.savefig(out_path)
-    return {'age_Myr': ages, 'below_700_nm_percent': blue, 'above_2500_nm_percent': infrared}
+    return fig, dict(age_Myr=ages, below_700_nm_percent=blue, above_2500_nm_percent=infrared)
 
 
 FIGURES = {
@@ -256,14 +248,12 @@ FIGURES = {
 
 def write_csv(path: Path, table: dict) -> None:
     """Write the columns of `table`; a short column ends with empty cells."""
-    size = max(len(column) for column in table.values())
-    cells = [
-        [f'{x:.6g}' for x in column] + [''] * (size - len(column)) for column in table.values()
-    ]
+    cells = [[f'{x:.6g}' for x in column] for column in table.values()]
+    rows = [','.join(row) for row in zip_longest(*cells, fillvalue='')]
     header = ','.join(
         name.replace(',', ' ').replace('$', '').replace('_\\odot', 'sun') for name in table
     )
-    path.write_text('\n'.join([header, *(','.join(row) for row in zip(*cells))]) + '\n')
+    path.write_text('\n'.join([header, *rows]) + '\n')
 
 
 def main() -> None:
@@ -278,9 +268,10 @@ def main() -> None:
     for style, end in (('light', ''), ('dark', '_dark')):
         proteus_mpl.use(style)
         for name, (maker, options) in FIGURES.items():
+            fig, table = maker(**options)
             for suffix in ('.pdf', '.png'):
-                table = maker(args.output / f'{name}{end}{suffix}', **options)
-                plt.close('all')
+                fig.savefig(args.output / f'{name}{end}{suffix}')
+            plt.close(fig)
             write_csv(args.output / f'{name}.csv', table)
             if args.docs:
                 target = ROOT / 'docs' / 'assets' / 'star' / f'{name}{end}.avif'

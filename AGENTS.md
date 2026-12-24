@@ -3,7 +3,7 @@
 MORS evolves the rotation, luminosity, radius and high-energy (X-ray, EUV, UV) emission of a star from published evolutionary tracks (Baraffe et al. 2015, Spada et al. 2013), and synthesises the stellar spectrum. PROTEUS calls it in the stellar-evolution step for the spectrum and the XUV flux history that drive atmospheric heating and escape; it also runs standalone. Before a first edit:
 
 - Tests for `src/mors/<file>.py` go in `tests/test_<file>.py`; the test rules are in `tests/AGENTS.md`.
-- Physics sources: `baraffe.py`, `cluster.py`, `photosphere.py`, `physicalmodel.py`, `rotevo.py`, `spectrum.py`, `star.py`, `stellarevo.py`, `synthesis.py`. Utility sources: `__init__.py`, `constants.py`, `data.py`, `cli.py`, `logs.py`, `parameters.py`, `phoenix.py`, `miscellaneous.py`. The [API reference](docs/Reference/api/index.md) describes each module.
+- Physics sources: `baraffe.py`, `cluster.py`, `phoenix.py`, `photosphere.py`, `physicalmodel.py`, `rotevo.py`, `spectrum.py`, `star.py`, `stellarevo.py`, `synthesis.py`. Utility sources: `__init__.py`, `constants.py`, `data.py`, `cli.py`, `logs.py`, `parameters.py`, `miscellaneous.py`. The [API reference](docs/Reference/api/index.md) describes each module.
 - These commands decide whether a change is ready (CI runs the tests, the structure check, the test-quality lint and the agent-file check):
 
 ```bash
