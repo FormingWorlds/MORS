@@ -26,7 +26,7 @@ from toy_star import (  # noqa: E402
     write_phoenix_files,
 )
 
-from mors import StarLight, StarState  # noqa: E402
+from mors import StarLight  # noqa: E402
 from mors.phoenix import PhoenixGrid, log_g  # noqa: E402
 from mors.photosphere import FLUX_MIN  # noqa: E402
 
@@ -322,6 +322,22 @@ def test_a_spectrum_with_unequal_columns_is_refused(toy_grid, extra):
         StarLight(ToyStar(), toy_grid, NOW, wl, other)
     with pytest.raises(ValueError, match=f'{wl.size} wavelengths and 1 fluxes'):
         StarLight(ToyStar(), toy_grid, NOW, wl)
+    with pytest.raises(ValueError, match=f'1 wavelengths and {wl.size} fluxes'):
+        StarLight(ToyStar(), toy_grid, NOW, fl=fl)
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('end', [280.0, 700.0, 990.0, 1010.0])
+def test_a_spectrum_that_ends_in_the_visible_is_refused(toy_grid, end):
+    """The black body takes its level from the end of the given spectrum. Below 1000 nm this is
+    not the level of the infrared, where a cool star has most of its light, so it is an error."""
+    wl, fl = _today(toy_grid)
+    fl[wl > end] = 0.0  # the last light counts, not the last point
+    if end < 1000:
+        with pytest.raises(ValueError, match='must reach 1000 nm'):
+            StarLight(ToyStar(), toy_grid, NOW, wl, fl)
+    else:
+        assert StarLight(ToyStar(), toy_grid, NOW, wl, fl).wl_black_body > 1000
 
 
 # Checks
@@ -331,8 +347,9 @@ def test_a_spectrum_with_unequal_columns_is_refused(toy_grid, extra):
 @pytest.mark.parametrize('factor', [0.5, 0.899, 0.901, 1.099, 1.101, 3.0])
 def test_a_phoenix_star_must_have_the_light_of_its_track(toy_grid, tmp_path, caplog, factor):
     """A solar-composition star without a given spectrum whose total differs by more than 10 % from
-    its track is an error. With a given spectrum, or with metal-rich PHOENIX spectra on a track of
-    solar composition, it is a warning and the spectrum is scaled; a smaller difference passes."""
+    its track is an error. With a given spectrum, or with PHOENIX spectra of another composition
+    on a track of solar composition, it is a warning and the spectrum is scaled; a smaller
+    difference passes."""
 
     class Star(ToyStar):
         dim = 1.0
@@ -344,11 +361,14 @@ def test_a_phoenix_star_must_have_the_light_of_its_track(toy_grid, tmp_path, cap
     start = np.trapezoid(StarLight(Star(), toy_grid, NOW).fl_now, wl) / np.trapezoid(fl, wl)
     Star.dim = factor / start  # total today `factor` times that of the track
     wrong, text = abs(factor - 1) > 0.1, f'is {factor:.3g} times that of the track'
-    metal = PhoenixGrid(write_phoenix_files(tmp_path, (5800,), FeH=0.5), 0.5, 0.0)
+    others = [
+        PhoenixGrid(write_phoenix_files(tmp_path, (5800,), FeH=FeH, alpha=alpha), FeH, alpha)
+        for FeH, alpha in ((0.5, 0.0), (0.0, 0.4))
+    ]
     star = StarLight(Star(), toy_grid, NOW)
     for scaled in (
         StarLight(Star(), toy_grid, NOW, *_today(toy_grid)),
-        StarLight(Star(), metal, NOW),
+        *(StarLight(Star(), grid, NOW) for grid in others),
     ):
         caplog.clear()
         with caplog.at_level(logging.WARNING, logger='fwl.mors.photosphere'):
@@ -360,6 +380,24 @@ def test_a_phoenix_star_must_have_the_light_of_its_track(toy_grid, tmp_path, cap
             star.spectrum(NOW)
     else:
         assert star.spectrum(NOW)[1].min() >= 0
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('cool', ['today', 'then'])
+def test_a_star_cooler_than_the_library_is_scaled_to_its_track(toy_grid, caplog, cool):
+    """Below 2300 K the PHOENIX spectrum is an estimate, so a total far from that of the
+    track is a warning, whether the star is that cool today or at the wanted age."""
+
+    class Star(ToyStar):
+        def Value(self, age, name):
+            cold = (age == NOW) == (cool == 'today')
+            return {'Teff': 2200.0 if cold else 2400.0, 'Rstar': 0.1}.get(name, 2.0e30)
+
+    light = StarLight(Star(), toy_grid, NOW)
+    with caplog.at_level(logging.WARNING, logger='fwl.mors.photosphere'):
+        wl, fl = light.spectrum(10.0)
+    assert 'times that of the track' in caplog.text
+    assert np.trapezoid(fl, wl) == pytest.approx(2.0e30 / (4 * np.pi * AU_CM**2), rel=1e-6)
 
 
 @pytest.mark.physics_invariant
@@ -405,8 +443,42 @@ def test_a_spectrum_with_a_negative_or_missing_flux_is_not_returned(toy_grid, va
         light.spectrum(10.0)
 
 
-def test_the_state_names_its_values():
-    """`StarState` gives Teff, radius, log g and flux by name and in this order."""
-    state = StarState(5800.0, 1.0, 4.44, np.ones(4))
-    assert state[:3] == (state.teff, state.radius, state.logg)
-    assert state.flux.sum() == pytest.approx(4.0)
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('track', [ToyStar, ToyBaraffeTrack])
+def test_the_state_holds_the_star_of_the_track(toy_grid, track):
+    """The state has the Teff and the radius of the track, and its light in 4 bands as flux at
+    1 au. A Baraffe track has no X-ray and extreme-ultraviolet light, so these are missing."""
+    state = _light(toy_grid, track).state(10.0)
+    teff, radius, _ = toy_star_at(10.0)
+    assert (state.teff, state.radius) == pytest.approx((teff, radius), rel=1e-12)
+    lum = np.array([ToyStar().Value(10.0, n) for n in ('Lx', 'Leuv1', 'Leuv2', 'Lbol')])
+    if track is ToyBaraffeTrack:
+        lum[:3] = np.nan
+    np.testing.assert_allclose(state.flux, lum / (4 * np.pi * AU_CM**2), rtol=1e-6)
+
+
+@pytest.mark.parametrize('track', [ToyStar, ToyBaraffeTrack])
+@pytest.mark.parametrize('age', [np.nan, np.inf, 0.0, -5.0])
+def test_an_age_out_of_range_is_refused(toy_grid, track, age):
+    """A missing, infinite, zero or negative age is an error, also for a Baraffe track, which
+    takes its first age for a missing one."""
+    light = _light(toy_grid, track)
+    for call in (
+        light.spectrum,
+        lambda age: light.outdated(10.0, age),
+        lambda age: StarLight(track(), toy_grid, age),
+    ):
+        with pytest.raises(ValueError, match='age'):
+            call(age)
+
+
+@pytest.mark.physics_invariant
+def test_a_changed_result_does_not_change_the_star(toy_grid):
+    """A caller can convert the units of a returned spectrum in place; the next spectrum of the
+    star and of the grid is the same as before."""
+    light = _light(toy_grid)
+    for spectrum in (lambda: light.spectrum(10.0), lambda: toy_grid.spectrum(5800.0, 4.5)):
+        first = [column.copy() for column in spectrum()]
+        for column in spectrum():
+            column *= 10.0
+        np.testing.assert_array_equal(spectrum(), first)

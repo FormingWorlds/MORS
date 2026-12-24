@@ -3,7 +3,7 @@
 The files are toy spectra (``toy_star.py``) whose value at every Teff and log g is known. Invariants:
 ln(flux) is linear between the grid points; the bins keep the light of the file; outside the grid the
 edge changes as a black body; the composition is one that the library has. The real files are read in
-``test_photosphere_validation.py``.
+``test_photosphere.py``.
 """
 
 from __future__ import annotations
@@ -133,6 +133,10 @@ def test_a_missing_file_of_the_grid_names_the_way_to_repair_it(tmp_path):
     command = 'LTE_T05800.*mors download phoenix --feh 0.0 --alpha 0.0 --force'
     with pytest.raises(FileNotFoundError, match=command):
         grid.spectrum(5750.0, 4.5)
+    # The library has no such file, so the message also names `teffs`
+    folder = write_phoenix_files(tmp_path, (3500,), (4.5,), alpha=0.4)
+    with pytest.raises(FileNotFoundError, match='LTE_T03400.*3500 to 8000 K.*`teffs`'):
+        PhoenixGrid(folder, 0.0, 0.4).spectrum(3450.0, 4.5)
 
 
 def test_the_grid_reads_each_file_once(tmp_path):
@@ -228,3 +232,5 @@ def test_loading_a_grid_that_is_not_on_the_disk(tmp_path, monkeypatch):
         1e-7,
     )
     assert phoenix.LoadPhoenixGrid(**star, download=False).folder == grid.folder
+    cool = phoenix.LoadPhoenixGrid(**star | {'teffs': [3000.0, 5800.0]})
+    assert calls[1:] == [(-0.5, 0.0)] and cool.alpha == 0.0

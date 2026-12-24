@@ -402,7 +402,7 @@ def phoenix_archive(monkeypatch, tmp_path):
     """Serve the solar PHOENIX archive with 2 files from a local zip, and count the fetches."""
     folder = tmp_path / 'star' / 'spectra' / 'phoenix' / 'r17674612'
     archive = folder / f'{SUN}_phoenixMedRes_R05000.zip'
-    served = SimpleNamespace(folder=folder, archive=archive, fetches=0, text='first')
+    served = SimpleNamespace(folder=folder, archive=archive, fetches=0, text='first', roots=[])
 
     def fetch(name):
         served.fetches += not archive.exists()
@@ -415,7 +415,9 @@ def phoenix_archive(monkeypatch, tmp_path):
     fetcher = SimpleNamespace(
         target_dir=folder, version_dir=folder, registry={archive.name: 'md5:0'}, fetch=fetch
     )
-    monkeypatch.setattr(data, '_fetcher', lambda key, data_root=None: fetcher)
+    monkeypatch.setattr(
+        data, '_fetcher', lambda key, data_root=None: served.roots.append(data_root) or fetcher
+    )
     return served
 
 
@@ -452,6 +454,33 @@ def test_download_phoenix_refuses_a_composition_outside_the_library(phoenix_arch
     with pytest.raises(ValueError, match='no spectra with .Fe/H.=0.25'):
         data.DownloadPhoenix(FeH=0.25)
     assert phoenix_archive.fetches == 0 and not phoenix_archive.folder.exists()
+
+
+def test_download_phoenix_uses_the_given_data_root(phoenix_archive, tmp_path):
+    """The folder and the fetch of the archive have the same data root."""
+    data.DownloadPhoenix(data_root=tmp_path)
+    assert phoenix_archive.fetches == 1 and set(phoenix_archive.roots) == {tmp_path}
+
+
+def test_a_forced_download_that_is_killed_leaves_no_part_of_the_old_spectra(
+    phoenix_archive, monkeypatch
+):
+    """A kill at any moment of `force` leaves the whole old folder, the whole new one, or none."""
+    import shutil
+
+    folder = data.DownloadPhoenix()
+
+    def killed(path, *args, **kwargs):
+        if Path(path) == folder:  # half of the files are gone when the kill comes
+            next(folder.iterdir()).unlink()
+        raise SystemExit
+
+    monkeypatch.setattr(shutil, 'rmtree', killed)
+    try:
+        data.DownloadPhoenix(force=True)
+    except SystemExit:
+        pass
+    assert not folder.exists() or len(_files(folder)) == 2
 
 
 def test_two_downloads_of_phoenix_do_not_disturb_each_other(phoenix_archive, monkeypatch):
