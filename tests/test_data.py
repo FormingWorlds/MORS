@@ -400,14 +400,17 @@ SUN = 'FeH-0.0_alpha+0.0'
 
 @pytest.fixture
 def phoenix_archive(monkeypatch, tmp_path):
-    """Serve the solar PHOENIX archive with 2 files from a local zip, and count the fetches."""
+    """Serve the solar PHOENIX archive with 2 files from a local zip, and count the calls of
+    the fetcher. As the real one, it keeps an archive that is on the disk."""
     folder = tmp_path / 'star' / 'spectra' / 'phoenix' / 'r17674612'
     archive = folder / f'{SUN}_phoenixMedRes_R05000.zip'
     served = SimpleNamespace(folder=folder, archive=archive, fetches=0, text='first', roots=[])
 
     def fetch(name):
-        served.fetches += not archive.exists()
+        served.fetches += 1
         folder.mkdir(parents=True, exist_ok=True)
+        if archive.exists():
+            return archive
         with zipfile.ZipFile(archive, 'w') as spectra:
             for teff in (5700, 5800):
                 spectra.writestr(f'LTE_T0{teff}_{SUN}.txt', served.text)
@@ -498,6 +501,7 @@ def test_two_downloads_of_phoenix_do_not_disturb_each_other(phoenix_archive, mon
         unpack(self, path)
         if len(calls) == 1:
             phoenix_archive.text = 'second'
+            phoenix_archive.archive.unlink()  # so the files of the 2 downloads differ
             data.DownloadPhoenix()
             # The files of the first download are still there
             assert len(list(Path(path).iterdir())) == 2

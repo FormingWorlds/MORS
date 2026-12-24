@@ -59,6 +59,23 @@ def test_the_bins_hold_the_mean_flux_between_their_edges(toy_grid):
 
 
 @pytest.mark.physics_invariant
+def test_a_line_narrower_than_a_bin_keeps_its_light(tmp_path):
+    """A line of 0.5 nm that lies beside the centre of its bin adds its light to the mean flux of
+    that bin and to no other. The flux at the centre of the bin does not see the line."""
+    i = np.searchsorted(WL_BINS, 1000.0)
+    start, width = WL_BINS[i] + 0.5, WL_BINS[i + 1] - WL_BINS[i]
+    assert start + 0.5 < WL_MID[i] and width > 4
+    wl = np.array([300, start, start + 1e-3, start + 0.5, start + 0.501, 2500])
+    folder = write_phoenix_files(tmp_path, (5800,), (4.5,))
+    (file,) = folder.iterdir()
+    np.savetxt(file, np.column_stack([wl, [2e6, 2e6, 9e6, 9e6, 2e6, 2e6]]), fmt='%.8f')
+    bins = np.exp(PhoenixGrid(folder, 0.0, 0.0).ln_bins(5800.0, 4.5))
+    assert bins[i] == pytest.approx(2e6 + 7e6 * 0.5 / width, rel=1e-3)
+    assert bins[i] > 1.3 * 2e6
+    np.testing.assert_allclose(np.delete(bins, i), 2e6, rtol=1e-6)
+
+
+@pytest.mark.physics_invariant
 @pytest.mark.parametrize('teff, edge', [(1200.0, 2300.0), (15000.0, 12000.0)])
 def test_outside_the_grid_the_edge_changes_as_a_black_body(toy_grid, teff, edge):
     """Below 2300 K and above 12000 K the spectrum is that of the edge times the ratio of two
