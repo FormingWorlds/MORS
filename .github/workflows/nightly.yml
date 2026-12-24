@@ -13,11 +13,9 @@ on:
 permissions:
   contents: read
 
-# Nightly: full test suite (unit + smoke + integration + slow) with coverage
-# instrumentation. The PR gate runs only the unit + smoke tiers; the
-# integration and slow tiers run the real Baraffe / Spada evolution model and
-# the real PHOENIX and solar spectra, which need the data under FWL_DATA. Coverage is
-# reported to the Codecov dashboard via codecov-action.
+# Full test suite with coverage. The PR check runs only the unit and smoke tiers; the integration
+# and slow tiers run the real Baraffe and Spada tracks and the real PHOENIX and solar spectra from
+# FWL_DATA. codecov-action reports the coverage to the Codecov dashboard.
 jobs:
   nightly:
     name: MORS-nightly (ubuntu-latest)
