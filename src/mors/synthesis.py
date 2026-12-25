@@ -1,22 +1,24 @@
 """Module for historical spectral synthesis"""
 
 # Import system libraries
-import numpy as np
-import warnings
-from copy import deepcopy
-from scipy.optimize import minimize
+from __future__ import annotations
 
 import logging
+import warnings
+from copy import deepcopy
+
+import numpy as np
+from scipy.optimize import minimize
+
 log = logging.getLogger("fwl."+__name__)
 
 
 # Import MORS files
-import mors.spectrum as spec
 import mors.constants as const
-import mors.miscellaneous as misc
-from mors.star import  Percentile
-from mors.stellarevo import Value, Lbol
+import mors.spectrum as spec
 from mors.physicalmodel import Lxuv
+from mors.star import Percentile
+from mors.stellarevo import Lbol, Value
 
 
 def GetProperties(Mstar:float, pctle:float, age:float):

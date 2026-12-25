@@ -72,7 +72,7 @@ The current `docs/` folder structure is shown below:
 │    └──  api
 ├── stylesheets             # CSS overrides on top of the Zensical configurable style
 ├── proteus_framework.md    # Overview of PROTEUS and links to other modules
-└── Tutorials               # MORS tutorials 
+└── Tutorials               # MORS tutorials
 ```
 
 ## Adding a new page
