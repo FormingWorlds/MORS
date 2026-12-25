@@ -53,6 +53,36 @@ def test_download_all_requests_every_family(monkeypatch):
     assert calls == [()]
 
 
+@pytest.mark.parametrize(
+    'options, call',
+    [
+        ([], (0.0, 0.0, False)),
+        (['--feh', '-0.6', '--alpha', '0.35', '--force'], (-0.5, 0.4, True)),
+        (['--feh', '0.4', '--alpha', '0.3'], (0.5, 0.0, False)),
+    ],
+)
+def test_download_phoenix_takes_the_nearest_composition(monkeypatch, options, call):
+    """`mors download phoenix` fetches the grid point nearest to its options, the solar one without
+    them, and prints the folder."""
+    calls = []
+
+    def fake_download(FeH, alpha, force):
+        calls.append((FeH, alpha, force))
+        return '/fake/fwl_data/phoenix'
+
+    monkeypatch.setattr(mors.data, 'DownloadPhoenix', fake_download)
+    result = CliRunner().invoke(cli, ['download', 'phoenix', *options])
+    assert result.exit_code == 0 and '/fake/fwl_data/phoenix' in result.output
+    assert calls == [pytest.approx(call, abs=1e-12)]
+
+
+def test_download_phoenix_refuses_a_missing_composition(monkeypatch):
+    """`--feh nan` and a word are errors, and nothing is fetched."""
+    monkeypatch.setattr(mors.data, 'DownloadPhoenix', lambda *_, **__: pytest.fail('fetched'))
+    for value in ('nan', 'solar'):
+        assert CliRunner().invoke(cli, ['download', 'phoenix', '--feh', value]).exit_code != 0
+
+
 def test_env_reports_data_location(monkeypatch):
     """`mors env` echoes the configured FWL_DATA directory to stdout."""
     monkeypatch.setattr(mors.data, 'FWL_DATA_DIR', '/tmp/fwl_probe_dir', raising=False)

@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import click
+
 
 @click.group()
 def cli():
@@ -22,6 +25,16 @@ def baraffe():
     DownloadEvolutionTracks("Baraffe")
 
 @click.command()
+@click.option('--feh', default=0.0, show_default=True, help='[Fe/H] of the star, -4 to 1.')
+@click.option('--alpha', default=0.0, show_default=True, help='[alpha/M], -0.2 to 1.2.')
+@click.option('--force', is_flag=True, help='Fetch the spectra again.')
+def phoenix(feh, alpha, force):
+    """Download the PHOENIX spectra nearest to a composition."""
+    from .data import DownloadPhoenix
+    from .phoenix import phoenix_to_grid
+    click.echo(DownloadPhoenix(*phoenix_to_grid(feh, alpha), force=force))
+
+@click.command()
 def all():
     """Download all evolution tracks."""
     from .data import DownloadEvolutionTracks
@@ -37,6 +50,7 @@ def env():
 cli.add_command(download)
 download.add_command(spada)
 download.add_command(baraffe)
+download.add_command(phoenix)
 download.add_command(all)
 cli.add_command(env)
 

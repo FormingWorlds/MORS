@@ -72,7 +72,7 @@ The current `docs/` folder structure is shown below:
 │    └──  api
 ├── stylesheets             # CSS overrides on top of the Zensical configurable style
 ├── proteus_framework.md    # Overview of PROTEUS and links to other modules
-└── Tutorials               # MORS tutorials 
+└── Tutorials               # MORS tutorials
 ```
 
 ## Adding a new page
@@ -93,6 +93,16 @@ nav:
     - Simulate the Sun: Tutorials/model_sun.md
 
 ```
+
+## Making the figures again
+
+The figures in `docs/assets/star/` come from a script that calls `mors.StarLight`. It needs `FWL_DATA` with the evolution tracks and the PHOENIX, solar, MUSCLES and named spectra, and fetches what is missing. Run it after a change of the code or of the data behind them:
+
+```console
+python tools/plot_star_light.py --output output_files/star_light/ --docs
+```
+
+The plots in `docs/assets/validation/` come from the validation tests; [Plots written by the tests](../Validation/index.md#plots-written-by-the-tests) gives that command.
 
 !!! info "Documentation files are relative to `docs/` directory"
     Zensical looks for documentation files relative to the `docs/` directory. In `mkdocs.yml`, add files like this: `Tutorials/model_sun.md` and not like this: `docs/Tutorials/model_sun.md`.

@@ -13,11 +13,9 @@ on:
 permissions:
   contents: read
 
-# Nightly: full test suite (unit + smoke + integration + slow) with coverage
-# instrumentation. The PR gate runs only the unit + smoke tiers; the
-# integration and slow tiers run the real Baraffe / Spada evolution model,
-# which needs the track data under FWL_DATA and takes minutes. Coverage is
-# reported to the Codecov dashboard via codecov-action.
+# Full test suite with coverage. The PR check runs only the unit and smoke tiers; the integration
+# and slow tiers run the real Baraffe and Spada tracks and the real PHOENIX and solar spectra from
+# FWL_DATA. codecov-action reports the coverage to the Codecov dashboard.
 jobs:
   nightly:
     name: MORS-nightly (ubuntu-latest)
@@ -41,11 +39,11 @@ jobs:
 
       # fwl-io builds the key from the folders, checksums and extract kinds
       # the manifest pins plus its own release, and picks the restore-keys.
-      - name: Resolve the track-data cache key
+      - name: Resolve the data cache key
         id: cachekey
-        run: fwl-io cache key --prefix mors-fwl-data- --provider mors
+        run: fwl-io cache key --prefix mors-fwl-data- --provider mors --key star.spectra.solar --key star.spectra.phoenix
 
-      - name: Cache evolution-track data
+      - name: Cache evolution tracks and stellar spectra
         id: cache-fwl-data
         uses: actions/cache@v4
         with:
@@ -58,13 +56,21 @@ jobs:
       # files: presence only); recover with: gh cache delete <key>.
       - name: Check an exact cache hit
         if: steps.cache-fwl-data.outputs.cache-hit == 'true'
-        run: fwl-io cache check --provider mors --data-root ${{ github.workspace }}/fwl_data
+        run: fwl-io cache check --provider mors --key star.spectra.solar --data-root ${{ github.workspace }}/fwl_data
 
       # Every run, before the save: fetch fills a missing or partial tree, then check.
-      - name: Fetch and check the track data
+      - name: Fetch and check the tracks and the solar spectra
         run: |
-          fwl-io cache fetch --provider mors --data-root ${{ github.workspace }}/fwl_data
-          fwl-io cache check --provider mors --data-root ${{ github.workspace }}/fwl_data
+          fwl-io cache fetch --provider mors --key star.spectra.solar --data-root ${{ github.workspace }}/fwl_data
+          fwl-io cache check --provider mors --key star.spectra.solar --data-root ${{ github.workspace }}/fwl_data
+
+      # fwl-io cache can only fetch all 52 compositions (9.2 GB); the tests read the solar one.
+      - name: Fetch the PHOENIX spectra of solar composition
+        env:
+          FWL_DATA: ${{ github.workspace }}/fwl_data
+        run: |
+          mors download phoenix
+          find "$FWL_DATA/star/spectra/phoenix" -name '*.zip' -delete
 
       - name: Run unit + smoke + integration + slow tests with coverage
         env:

@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import warnings
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -198,7 +199,7 @@ class BaraffeTrack:
         return self.track['Teff'][iclose]
 
     def BaraffeSpectrumCalc(self, tstar: float, Lstar_modern: float, spec_fl: list):
-        """Determine historical spectrum at time_star, using the baraffe tracks
+        """Determine historical spectrum at time_star. Deprecated: use `mors.StarLight`.
 
         Uses a Baraffe evolution track. Calculates the spectrum at 1 AU.
 
@@ -216,6 +217,10 @@ class BaraffeTrack:
         hspec_fl : np.array(float)
             Numpy array of flux at 1 AU
         """
+
+        warnings.warn(
+            'BaraffeSpectrumCalc is deprecated, use mors.StarLight', DeprecationWarning, 2
+        )
 
         # Get luminosity data from track
         Lstar = self.BaraffeLuminosity(tstar)
@@ -303,7 +308,7 @@ def BaraffeLoadTrack(Mstar, pre_interp = True, tmin = None, tmax = None):
     return track
 
 def ModernSpectrumLoad(input_spec_file: str, output_spec_file: str):
-    """Copy file and load modern spectrum into memory.
+    """Copy file and load modern spectrum into memory. Deprecated: use `numpy.loadtxt`.
 
     Scaled to 1 AU from the star.
 
@@ -322,6 +327,10 @@ def ModernSpectrumLoad(input_spec_file: str, output_spec_file: str):
         Flux [erg s-1 cm-2 nm-1]
     """
 
+    warnings.warn(
+        'ModernSpectrumLoad is deprecated, read the file with numpy.loadtxt and pass it to '
+        'mors.StarLight', DeprecationWarning, 2,
+    )
     if os.path.isfile(input_spec_file):
         # Copy modern spectrum file to output directory as -1.sflux.
         copy_file = shutil.copyfile(input_spec_file, output_spec_file)

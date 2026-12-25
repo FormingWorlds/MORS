@@ -8,6 +8,10 @@ This page collects the most common errors and how to fix them.  If you encounter
 |---|---|
 | `FileNotFoundError` on `.track1` / `.track2` file | [Data and installation issues](#data-and-installation-issues) |
 | Download fails or is incomplete | [Data and installation issues](#data-and-installation-issues) |
+| `LTE_T... is missing in ...` | [Data and installation issues](#data-and-installation-issues) |
+| `PHOENIX spectra not found` | [Errors of the spectrum](stellar_spectrum.md#errors) |
+| `The stellar spectrum of today ...` | [Errors of the spectrum](stellar_spectrum.md#errors) |
+| `The total of the stellar spectrum is ... times that of the track` | [Errors of the spectrum](stellar_spectrum.md#errors) |
 | `ValueError: Unrecognised folder name` | [Data and installation issues](#data-and-installation-issues) |
 | `stellar mass cannot be less than lower limit of 0.1 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `stellar mass cannot be greater than upper limit of 1.25 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
@@ -103,6 +107,22 @@ mors download baraffe
 
 !!! note "Compiled grid cache"
     The first `StarEvo` load of a track set compiles it into a pickle cached under `platformdirs.user_cache_dir("mors")` (for example `~/Library/Caches/mors` on macOS, `~/.cache/mors` on Linux), not inside the track directory. The cache key covers the track files' names, sizes and modification times, so re-fetching a track set after `rm -rf` produces a new key and a fresh compile; the old entry is simply unused rather than deleted. To reclaim the space, remove the `mors` folder under the cache directory above.
+
+---
+
+### PHOENIX spectra are missing or damaged
+
+**Symptom:** `FileNotFoundError: LTE_T... is missing in ...`, or a PHOENIX file cannot be read.
+
+**Cause:** The folder of the composition holds only a part of the files. MORS looks for the folder and does not check each file in it.
+
+**Fix:** Run the command that the error message prints. `--force` replaces the folder. For solar composition it is:
+
+```sh
+mors download phoenix --feh 0.0 --alpha 0.0 --force
+```
+
+With \[α/M\] other than 0 the library has no files below 3,500 K (4,000 K for \[Fe/H\] = -3) or above 8,000 K. When the missing file is outside this range, a new download does not help: name the temperatures of the star in `teffs` of `LoadPhoenixGrid`, which then uses \[α/M\] = 0.
 
 ---
 

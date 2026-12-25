@@ -15,7 +15,7 @@ The host star is not static in PROTEUS simulations; its luminosity, radius, temp
 - The **stellar radius and effective temperature** at the current age, used to compute the planetary energy budget
 - The **bolometric instellation** at the planet's orbital distance, which drives the atmospheric energy balance
 - The **XUV flux** (X-ray + EUV) as a function of stellar age and rotation, which drives atmospheric escape
-- A **historical stellar spectrum** at the current age, constructed by scaling a modern reference spectrum using the MORS activity tracks
+- The **stellar spectrum** at the current age, from the spectrum of the star today and the difference of the star between the 2 ages
 
 MORS is selected by setting `star.module = 'mors'` in the PROTEUS configuration file.
 
@@ -42,17 +42,17 @@ Rotation drives the high-energy evolution on Spada tracks and is set with one of
 
 Exactly one of the two carries a value; `rot_pcntle` defaults to the 50th (median) percentile, so a configuration that sets neither is accepted and uses the median rotation. Setting both is rejected for any track set. Baraffe tracks have no rotation model, so the value is validated but does not affect the evolution.
 
-## Stellar spectrum
+## Spectrum of today
 
-PROTEUS requires a modern reference spectrum to initialise the spectral synthesis. This can be a custom stellar spectrum scaled to 1 AU, or an automatically downloaded stellar spectrum. There are three automatic options, configured via `star.mors.spectrum_source`:
+PROTEUS needs the spectrum of the star at its age of today, `star.mors.age_now`. This can be your own spectrum at 1 au, or a downloaded one. There are 3 automatic options, configured via `star.mors.spectrum_source`:
 
 | Setting | Behaviour |
 |---|---|
-| `'solar'` | Use modern or historical solar reference spectrum |
+| `'solar'` | Use the spectrum of the Sun, today or at another age |
 | `'muscles'` | Use [MUSCLES](https://archive.stsci.edu/hlsp/muscles) observed spectrum |
 | `'phoenix'` | Generate a [PHOENIX](https://phoenix.astro.physik.uni-goettingen.de/) synthetic spectrum from stellar parameters |
 
-PROTEUS rescales the spectrum to the planet's orbital separation. More information on stellar spectra in PROTEUS can be found [here](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
+More information on stellar spectra in PROTEUS can be found [here](https://proteus-framework.org/PROTEUS/Reference/data.html#stellar-spectra).
 
 ## Quantities updated during the simulation loop
 
@@ -67,9 +67,19 @@ At each PROTEUS iteration, `update_stellar_quantities` updates the following:
 
 Ages are passed in years to Baraffe methods and in Myr to Spada methods.
 
-## Spectral synthesis during the simulation
+## Spectrum during the simulation
 
-For Spada tracks, historical spectra are computed by scaling the modern reference spectrum band-by-band using `mors.synthesis.CalcScaledSpectrumFromProps`. For Baraffe tracks, spectral synthesis uses `BaraffeTrack.BaraffeSpectrumCalc`, which scales the modern spectrum by the ratio of historical to modern bolometric luminosity. No band-resolved scaling is available.
+This section applies to PROTEUS versions that require a MORS version later than 26.10.6 (`fwl-mors` in their `pyproject.toml`). Other PROTEUS versions only change the brightness of the spectrum of today: of 5 wavelength bands with a Spada track, and of the whole spectrum with a Baraffe track. They need the PHOENIX files only for `spectrum_source = 'phoenix'`.
+
+`mors.StarLight` gives the spectrum at each age, for Spada and for Baraffe tracks. [The spectrum of a star at any age](spectral_synthesis.md) explains the method. For each part of the spectrum it uses:
+
+| Wavelength | Spada | Baraffe |
+|---|---|---|
+| X-ray and extreme ultraviolet, below 92 nm | `Lx`, `Leuv1` and `Leuv2` of the track | total light of the track |
+| 92 to 300 nm | total light of the track | total light of the track |
+| above 300 nm | PHOENIX spectra at the temperature and gravity of the track, a black body above 2.5 μm | the same |
+
+The sum over all wavelengths is the bolometric instellation of the track. PROTEUS scales the spectrum to the orbit of the planet. Each star needs the PHOENIX files of its composition, also a star with an observed spectrum.
 
 ## See also
 

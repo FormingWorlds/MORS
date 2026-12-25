@@ -17,6 +17,7 @@ nav:
         - Find stellar quantities with stellar evolution tracks: How-to/track_quantities.md
         - Find stellar rotation and activity quantities: How-to/activity_quantities.md
         - Find habitable zone boundaries: How-to/habitablezone.md
+        - Calculate the spectrum of a star: How-to/stellar_spectrum.md
         - Using model percentiles for initial rotation: How-to/distribution_percentile.md
       - Advanced usage:
         - Calculate cluster evolution: How-to/clusters.md
@@ -31,6 +32,7 @@ nav:
 
   - Tutorials:
       - First run: Tutorials/first_run.md
+      - The light of a young star: Tutorials/young_star.md
 
   - Explanations:
       - Model overview:
@@ -38,7 +40,7 @@ nav:
         - Rotational evolution model:   Explanations/rotation.md
         - High-energy emission and activity model: Explanations/activity.md
         - Habitable zone boundaries: Explanations/habitablezone.md
-        - Spectral synthesis: Explanations/spectral_synthesis.md
+        - Spectrum of a star at any age: Explanations/spectral_synthesis.md
       - Coupling to PROTEUS: Explanations/proteus.md
       - Testing suite: Explanations/testing.md
 
@@ -53,7 +55,8 @@ nav:
       - Activity and habitable zone: Validation/physicalmodel.md
       - Spectra:
         - Spectrum: Validation/spectrum.md
-        - Spectral synthesis: Validation/synthesis.md
+        - Light of a star at any age: Validation/photosphere.md
+        - Band fluxes: Validation/synthesis.md
       - Cluster statistics:
         - Cluster percentiles: Validation/cluster.md
 
@@ -68,6 +71,8 @@ nav:
         - mors.rotevo: Reference/api/rotevo.md
         - mors.stellarevo: Reference/api/stellarevo.md
         - mors.baraffe: Reference/api/baraffe.md
+        - mors.photosphere: Reference/api/photosphere.md
+        - mors.phoenix: Reference/api/phoenix.md
         - mors.spectrum: Reference/api/spectrum.md
         - mors.synthesis: Reference/api/synthesis.md
         - mors.miscellaneous: Reference/api/miscellaneous.md

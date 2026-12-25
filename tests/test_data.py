@@ -2,8 +2,8 @@
 
 Covers the DownloadEvolutionTracks orchestrator (both grids are fetched through
 fwl-io, and an unknown name is rejected before any fetch), the versioned
-directory resolvers for the Baraffe and Spada grids, and the shipped fwl-io
-manifest and registries. All network and filesystem download side effects are
+directory resolvers for the Baraffe and Spada grids, the shipped fwl-io
+manifest and registries, and the download of the PHOENIX spectra. All network and filesystem download side effects are
 mocked so nothing leaves the test process.
 
 data.py is a utility source, so the physics-invariant requirement does not
@@ -13,7 +13,9 @@ assertions) do.
 
 from __future__ import annotations
 
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -36,7 +38,9 @@ class _RecordingFetcher:
 def _record_fetches(monkeypatch):
     """Route data._fetcher to a network-free double and return the fetch log."""
     log = []
-    monkeypatch.setattr(data, '_fetcher', lambda key: _RecordingFetcher(log, key))
+    monkeypatch.setattr(
+        data, '_fetcher', lambda key, data_root=None: _RecordingFetcher(log, key)
+    )
     return log
 
 
@@ -147,7 +151,7 @@ def test_baraffe_data_dir_rejects_unversioned_fwl_io(monkeypatch, tmp_path):
         version_dir = None
         target_dir = tmp_path / 'star' / 'tracks' / 'baraffe_2015'
 
-    monkeypatch.setattr(data, '_fetcher', lambda key: _StaleFetcher)
+    monkeypatch.setattr(data, '_fetcher', lambda key, data_root=None: _StaleFetcher)
     with pytest.raises(RuntimeError) as excinfo:
         data.baraffe_data_dir()
     msg = str(excinfo.value)
@@ -171,12 +175,13 @@ def test_stale_fwl_io_is_named_as_the_stale_side(monkeypatch):
         )
 
     monkeypatch.setattr('fwl_io.load_manifest', _rejects_the_current_schema)
+    monkeypatch.delattr('fwl_io.manifest.shared_manifest_path')  # as in a release without it
     monkeypatch.setattr(data, '_fwl_io_derives_the_location', lambda: False)
     with pytest.raises(RuntimeError) as excinfo:
         data._dataset(data._BARAFFE_KEY)
     msg = str(excinfo.value)
     # The reader is sent to the installed package, not to the shipped manifest.
-    assert 'upgrade to fwl-io>=26.7.22' in msg
+    assert 'upgrade to fwl-io>=26.10.12' in msg
     assert 'predates the manifest schema' in msg
     # The underlying complaint is kept, so the failure stays diagnosable.
     assert 'missing required field' in msg
@@ -348,7 +353,7 @@ def test_spada_data_dir_rejects_unversioned_fwl_io(monkeypatch, tmp_path):
         version_dir = None
         target_dir = tmp_path / 'star' / 'tracks' / 'spada_2013'
 
-    monkeypatch.setattr(data, '_fetcher', lambda key: _StaleFetcher)
+    monkeypatch.setattr(data, '_fetcher', lambda key, data_root=None: _StaleFetcher)
     with pytest.raises(RuntimeError) as excinfo:
         data.spada_data_dir()
     msg = str(excinfo.value)
@@ -385,3 +390,177 @@ def test_mors_manifest_is_discovered_via_entry_point():
     assert 'mors' in found, 'MORS manifest is not registered under fwl_io.manifests'
     keys = {ds.key for ds in found['mors']}
     assert keys == {'star.tracks.baraffe_2015', 'star.tracks.spada_2013'}
+
+
+# PHOENIX spectra
+
+
+SUN = 'FeH-0.0_alpha+0.0'
+
+
+@pytest.fixture
+def phoenix_archive(monkeypatch, tmp_path):
+    """Serve the solar PHOENIX archive with 2 files from a local zip, and count the calls of
+    the fetcher. As the real one, it keeps an archive that is on the disk."""
+    folder = tmp_path / 'star' / 'spectra' / 'phoenix' / 'r17674612'
+    archive = folder / f'{SUN}_phoenixMedRes_R05000.zip'
+    served = SimpleNamespace(folder=folder, archive=archive, fetches=0, text='first', roots=[])
+
+    def fetch(name):
+        served.fetches += 1
+        folder.mkdir(parents=True, exist_ok=True)
+        if archive.exists():
+            return archive
+        with zipfile.ZipFile(archive, 'w') as spectra:
+            for teff in (5700, 5800):
+                spectra.writestr(f'LTE_T0{teff}_{SUN}.txt', served.text)
+        return archive
+
+    fetcher = SimpleNamespace(
+        target_dir=folder, version_dir=folder, registry={archive.name: 'md5:0'}, fetch=fetch
+    )
+    monkeypatch.setattr(
+        data, '_fetcher', lambda key, data_root=None: served.roots.append(data_root) or fetcher
+    )
+    return served
+
+
+def _files(folder):
+    """Names and text of everything below `folder`, without the archive."""
+    return {
+        str(path.relative_to(folder)): path.read_text()
+        for path in folder.rglob('*')
+        if path.is_file() and path.suffix != '.zip'
+    }
+
+
+def test_download_phoenix_unpacks_one_composition_once(phoenix_archive):
+    """The archive of the composition is unpacked into its own folder, and nothing else stays. A
+    second call fetches nothing; `force` fetches and unpacks again, also over a damaged folder,
+    and works without any earlier download."""
+    folder = data.DownloadPhoenix(force=True)
+    names = [f'{SUN}/LTE_T0{teff}_{SUN}.txt' for teff in (5700, 5800)]
+    assert folder == phoenix_archive.folder / SUN
+    assert _files(phoenix_archive.folder) == dict.fromkeys(names, 'first')
+    # A folder of another user must stay readable, so it has the mode of any new folder
+    assert folder.stat().st_mode == phoenix_archive.folder.stat().st_mode
+
+    phoenix_archive.text = 'second'
+    assert data.DownloadPhoenix() == folder and phoenix_archive.fetches == 1
+    assert _files(phoenix_archive.folder) == dict.fromkeys(names, 'first')
+    (folder / f'LTE_T05700_{SUN}.txt').unlink()
+    data.DownloadPhoenix(force=True)
+    assert phoenix_archive.fetches == 2
+    assert _files(phoenix_archive.folder) == dict.fromkeys(names, 'second')
+
+
+def test_download_phoenix_refuses_a_composition_outside_the_library(phoenix_archive):
+    """A composition without an archive is an error before any fetch."""
+    with pytest.raises(ValueError, match='no spectra with .Fe/H.=0.25'):
+        data.DownloadPhoenix(FeH=0.25)
+    assert phoenix_archive.fetches == 0 and not phoenix_archive.folder.exists()
+
+
+def test_download_phoenix_uses_the_given_data_root(phoenix_archive, tmp_path):
+    """The folder and the fetch of the archive have the same data root."""
+    assert data.DownloadPhoenix(data_root=tmp_path) == phoenix_archive.folder / SUN
+    assert phoenix_archive.fetches == 1 and set(phoenix_archive.roots) == {tmp_path}
+
+
+@pytest.mark.parametrize('kill', [1, 2])
+def test_a_forced_download_that_is_killed_leaves_no_part_of_the_old_spectra(
+    phoenix_archive, monkeypatch, kill
+):
+    """`force` moves the old folder away and then the new one in. A kill at the first move leaves
+    the whole old folder and one at the second move leaves none, which the next call repairs."""
+    folder = data.DownloadPhoenix()
+    whole, rename, moves = _files(folder), Path.rename, []
+    assert len(whole) == 2
+
+    def killed(path, target):
+        moves.append(target)
+        if len(moves) == kill:
+            raise SystemExit
+        return rename(path, target)
+
+    with monkeypatch.context() as patch, pytest.raises(SystemExit):
+        patch.setattr(Path, 'rename', killed)
+        data.DownloadPhoenix(force=True)
+    assert len(moves) == kill
+    assert _files(folder) == whole if kill == 1 else not folder.exists()
+    assert len(_files(data.DownloadPhoenix())) == 2
+
+
+def test_two_downloads_of_phoenix_do_not_disturb_each_other(phoenix_archive, monkeypatch):
+    """A second download that starts and ends while the first one unpacks leaves a whole folder,
+    which the first one keeps. Neither leaves a temporary folder behind."""
+    unpack, calls = zipfile.ZipFile.extractall, []
+
+    def slow(self, path):
+        calls.append(path)
+        unpack(self, path)
+        if len(calls) == 1:
+            phoenix_archive.text = 'second'
+            phoenix_archive.archive.unlink()  # so the files of the 2 downloads differ
+            data.DownloadPhoenix()
+            # The files of the first download are still there
+            assert len(list(Path(path).iterdir())) == 2
+
+    monkeypatch.setattr(zipfile.ZipFile, 'extractall', slow)
+    folder = data.DownloadPhoenix()
+    assert len(set(calls)) == 2
+    assert set(_files(folder).values()) == {'second'} and len(_files(folder)) == 2
+    assert {path.name for path in folder.parent.iterdir()} == {
+        SUN,
+        phoenix_archive.archive.name,
+    }
+
+
+def test_a_failed_download_of_phoenix_leaves_no_folder(phoenix_archive, monkeypatch):
+    """An unpack that stops half-way leaves neither the final folder nor a temporary one, so the
+    next call starts again. A folder with other files is not overwritten."""
+    unpack = zipfile.ZipFile.extractall
+
+    def stop(self, path):
+        self.extract(self.namelist()[0], path)
+        raise OSError('disk full')
+
+    monkeypatch.setattr(zipfile.ZipFile, 'extractall', stop)
+    with pytest.raises(OSError, match='disk full'):
+        data.DownloadPhoenix()
+    assert _files(phoenix_archive.folder) == {}
+    assert [p.suffix for p in phoenix_archive.folder.iterdir()] == ['.zip']
+
+    monkeypatch.setattr(zipfile.ZipFile, 'extractall', unpack)
+    (phoenix_archive.folder / SUN).mkdir()
+    (phoenix_archive.folder / SUN / 'notes.txt').write_text('mine')
+    with pytest.raises(OSError, match='not empty'):
+        data.DownloadPhoenix()
+    assert _files(phoenix_archive.folder) == {f'{SUN}/notes.txt': 'mine'}
+
+
+def test_the_phoenix_pin_is_that_of_fwl_io(monkeypatch, tmp_path):
+    """The record comes from the manifest that fwl-io ships for all modules, and the folder is the
+    versioned one below the given data root, by default that of MORS."""
+    monkeypatch.setattr(data, 'FWL_DATA_DIR', tmp_path)
+    pin = data._dataset(data._PHOENIX_KEY)
+    assert pin.zenodo == '10.5281/zenodo.17674612' and pin.dataverse == '10.34894/YSN9JJ'
+    assert len(pin.registry()) == 52
+    folder = Path('star/spectra/phoenix/r17674612') / SUN
+    assert data.phoenix_data_dir() == tmp_path / folder
+    assert data.phoenix_data_dir(data_root=tmp_path / 'other') == tmp_path / 'other' / folder
+
+
+@pytest.mark.parametrize(
+    'FeH, alpha, name',
+    [
+        (0.0, 0.0, SUN),
+        (-0.0, -0.0, SUN),
+        (0.5, 0.0, 'FeH+0.5_alpha+0.0'),
+        (-1.5, -0.2, 'FeH-1.5_alpha-0.2'),
+    ],
+)
+def test_the_name_of_a_phoenix_composition(FeH, alpha, name):
+    """The library writes [Fe/H] = 0 as -0.0 and [alpha/M] = 0 as +0.0."""
+    assert data.phoenix_composition(FeH, alpha) == name
+    assert f'{name}_phoenixMedRes_R05000.zip' in data._dataset(data._PHOENIX_KEY).registry()
