@@ -84,7 +84,7 @@ mors download baraffe
 
 ### Stellar spectra
 
-The [spectrum of a star](stellar_spectrum.md) also needs the PHOENIX model spectra. The library has one archive per composition, [52 in all](https://zenodo.org/records/17674612). This command downloads the one of solar composition (282 MB, about 1 GB on the disk with the unpacked files) into `$FWL_DATA/star/spectra/phoenix/`:
+The [spectrum of a star](stellar_spectrum.md) also needs the PHOENIX model spectra. The library has one archive per composition, [52 in all](https://zenodo.org/records/17674612). This command downloads the one of solar composition into `$FWL_DATA/star/spectra/phoenix/`. The download has 282 MB; the archive and the unpacked files together take about 1 GB on the disk:
 
 ```sh
 mors download phoenix

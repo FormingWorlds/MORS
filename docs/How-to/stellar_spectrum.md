@@ -4,7 +4,7 @@ Get the light of a star at each wavelength, at any age of its evolution track. [
 
 ## Prerequisites
 
-Install MORS, then download the evolution tracks and the PHOENIX spectra of solar composition (a download of 282 MB, which stays on the disk beside the 730 MB of unpacked files: about 1 GB in total):
+Install MORS, then download the evolution tracks and the PHOENIX spectra of solar composition. The download of the spectra has 282 MB; the archive and the unpacked files together take about 1 GB on the disk:
 
 ```bash
 pip install fwl-mors
