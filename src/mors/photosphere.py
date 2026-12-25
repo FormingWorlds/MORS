@@ -169,7 +169,7 @@ class StarLight:
         fl = self.fl_now * self.change(star)
         k = star.flux[-1] / np.trapezoid(fl, self.wl)
         self._check_total(k, min(star.teff, self.now.teff))
-        fl *= k
+        fl = np.maximum(fl * k, FLUX_MIN)
         total = np.trapezoid(fl, self.wl)
         if not (fl.min() >= 0 and np.isclose(total, star.flux[-1], rtol=1e-6, atol=0)):
             raise ValueError(
