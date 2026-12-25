@@ -400,3 +400,22 @@ def test_the_spectrum_today_is_the_observed_one_times_one_number(validation_plot
         return fig
 
     validation_plot(figure, 'mors_photosphere_sun_today')
+
+
+@pytest.mark.physics_invariant
+def test_a_gap_of_an_observed_spectrum_keeps_the_flux_floor_after_the_scaling():
+    """The solar spectrum with 2 times its light and a gap from 150 to 160 nm scales down to the
+    track. The gap keeps the floor of 1e-20 erg s-1 cm-2 nm-1, and the total stays L / (4 pi a^2)
+    within 1e-6, today and at 10 Myr."""
+    wl, fl = _solar('sun')
+    gap = (wl > 150) & (wl < 160)
+    given = np.where(gap, 0.0, 2 * fl)
+    light = mors.StarLight(_light(1.0).track, mors.LoadPhoenixGrid(), TODAY, wl, given)
+    assert gap.sum() > 5
+    for age in (TODAY, 10.0):
+        wl_out, out = light.spectrum(age)
+        np.testing.assert_array_equal(wl_out, wl)
+        assert np.median(out[~gap] / given[~gap]) < 1, age  # the scaling lowers the flux
+        assert out.min() >= 1e-20, age
+        flux = _luminosity(light, age) / (4 * np.pi * AU_CM**2)
+        assert np.trapezoid(out, wl_out) == pytest.approx(flux, rel=1e-6), age
