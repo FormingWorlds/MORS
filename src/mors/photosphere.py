@@ -36,7 +36,7 @@ JOIN_WINDOW = 1.06  # a black body has the median level of this last factor in w
 DLN_FAR = 0.015  # step in ln(wavelength) of the black body
 WL_LAST_MIN = 1000.0  # a given spectrum must have light up to this wavelength at least [nm]
 TOTAL_DIFF_MAX = 0.1  # difference in total light between spectrum and track that is an error
-FLUX_MIN = 1.0e-20  # floor of the flux today, as in `Spectrum` [erg s-1 cm-2 nm-1]
+FLUX_MIN = 1.0e-20  # floor of the flux, as in `Spectrum` [erg s-1 cm-2 nm-1]
 DTEFF_MAX = 50.0  # change of Teff that needs a new spectrum [K]
 DLOGG_MAX = 0.1  # change of log10(g) that needs a new spectrum [dex]
 
