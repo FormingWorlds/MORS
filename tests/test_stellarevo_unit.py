@@ -177,3 +177,19 @@ def test_corrupt_cache_file_is_replaced_by_a_fresh_compile(tmp_path, monkeypatch
 
     reloaded = pickle.load(open(cache_file, 'rb'))
     assert len(reloaded['MstarAll']) == 24
+
+
+@pytest.mark.physics_invariant
+def test_interpolated_mass_stays_in_its_grid(monkeypatch):
+    """Two grids at the same mass must retain their own luminosity in solar units."""
+    default = {'MstarAll': np.array([0.9, 1.0]), 'ParamsAll': ['Lbol']}
+    custom = default.copy()
+    for mass in default['MstarAll']:
+        default[mass] = {'Age': np.array([1.0, 10.0]), 'Lbol': np.full(2, mass)}
+        custom[mass] = {'Age': np.array([1.0, 10.0]), 'Lbol': np.full(2, 2 * mass)}
+    monkeypatch.setattr(se, 'ModelDataDefault', default)
+    se.LoadTrack(0.97, ModelData=custom)
+    assert se.Lbol(0.97, 5.0, ModelData=custom) == pytest.approx(1.94)
+    assert se.Lbol(0.97, 5.0) == pytest.approx(0.97)
+    assert 0.97 not in default
+    np.testing.assert_array_equal(default['MstarAll'], [0.9, 1.0])

@@ -496,15 +496,10 @@ def _LoadSavedGrid(starEvoDir,evoModels):
     return ModelData
 
 def LoadTrack(Mstar,ModelData=None,ClearData=False):
-    global ModelDataDefault
-    """Takes stellar mass, loads evolutionary track for a specific mass into the model data.
+    """Cache a mass in the selected grid and optionally return just that track.
 
-    This can be useful if the user wants to load a specific evolutionary track into a model data for a specific mass
-    since this will make getting values for this mass faster since no interpolation between mass bins will be needed.
-    The user might also want to set ClearData to True if doing the calculation only for a single stellar mass since
-    this will cause the function to remove data for all other masses, which saves memory, though usually this will
-    only be necessary if the user is going to have data for a very large number of stars loaded simultaneously. Note
-    that this does not change ModelDataDefault.
+    An explicit grid owns its interpolated tracks. Without a grid the cache
+    belongs to the default model. ClearData limits the returned copy only.
 
     Parameters
     ----------
@@ -541,29 +536,13 @@ def LoadTrack(Mstar,ModelData=None,ClearData=False):
         # Add this mass to MstarAll in ModelData
         ModelData['MstarAll'] = np.sort( np.append( ModelData['MstarAll'] , Mstar ) )
 
-        # If ModelDataDefault is not None, add this also to that
-        if ModelDataDefault is not None:
-            ModelDataDefault[Mstar] = Data
-
     # If ClearData is set, remove all other tracks from return dictionary, but not ModelDataDefault
     if ClearData:
-
-        # Do this by making a new dictionary and copying stuff in
-
-        # Make deepcopy of dictionary
-        ModelDataOld = copy.deepcopy(ModelData)
-
-        # Make new dictionary
-        ModelData = {}
-
-        # Make new MstarAll array
-        ModelData['MstarAll'] = np.array([Mstar])
-
-        # Add properties
-        ModelData['ParamsAll'] = ModelDataOld['ParamsAll']
-
-        # Add tracks for this mass bin
-        ModelData[Mstar] = ModelDataOld[Mstar]
+        return {
+            'MstarAll': np.array([Mstar]),
+            'ParamsAll': copy.deepcopy(ModelData['ParamsAll']),
+            Mstar: copy.deepcopy(ModelData[Mstar]),
+        }
 
     return ModelData
 
@@ -626,13 +605,9 @@ def _LoadTrack(Mstar,ModelData):
     return Data
 
 def _LoadDefaultModelData():
+    """Load the grid for calls without a stellar evolution model."""
     global ModelDataDefault
-    """Loads model data for the default model to be used if no StarEvo class object is used."""
 
-    # Loading a default model is generally not necessary, but it would be useful if the user doesn't want to mess
-    # around with creating a StarEvo class object and instead just wants to quickly get a few values.
-
-    # Load the data
     ModelDataDefault = _LoadModels()
 
     return ModelDataDefault

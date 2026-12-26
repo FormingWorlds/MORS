@@ -55,6 +55,7 @@ class FakeStar:
         self.Mstar = float(Mstar)
         self.OmegaEnv = float(OmegaEnv)
         self.OmegaCore = float(OmegaCore)
+        self.aOrbHZ = fake_aOrbHZ(self.Mstar)
 
     def Value(self, Age=None, Quantity=None):
         """Return a plausible value of Quantity at the given age (Myr)."""
@@ -83,7 +84,7 @@ class FakeStar:
 
 def fake_aOrbHZ(Mstar=None, params=None):
     """Return plausible positive habitable-zone boundary distances in AU."""
-    scale = np.atleast_1d(np.asarray(Mstar, dtype=float))
+    scale = float(Mstar)
     return {
         'RunawayGreenhouse': 0.9 * scale,
         'MaximumGreenhouse': 1.7 * scale,
@@ -120,7 +121,6 @@ def cluster_mod(monkeypatch):
 
     monkeypatch.setattr(cl.star, 'Star', FakeStar)
     monkeypatch.setattr(cl.star, 'Percentile', fake_percentile)
-    monkeypatch.setattr(cl.phys, 'aOrbHZ', fake_aOrbHZ)
     return cl
 
 
@@ -406,3 +406,12 @@ def test_check_input_rotation_expands_and_validates():
     assert Omega2 is None
     assert_allclose(OmegaEnv2, 2.0, rtol=1e-12)
     assert_allclose(OmegaCore2, 4.0, rtol=1e-12)
+
+
+def test_boundary_distances_follow_input_mass_order(cluster_mod):
+    """Associate each distance with the corresponding star in an unsorted cluster."""
+    masses = np.array([0.8, 1.0, 0.6])
+    cluster = cluster_mod.Cluster(Mstar=masses, Omega=np.ones(3))
+    for key, values in cluster.aOrbHZ.items():
+        expected = [fake_aOrbHZ(mass)[key] for mass in masses]
+        np.testing.assert_array_equal(values, expected)

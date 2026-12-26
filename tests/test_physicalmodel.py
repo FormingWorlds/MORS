@@ -1106,3 +1106,33 @@ class TestHabitableZone:
         assert_allclose(with_default_age['HZ'], explicit_age['HZ'], rtol=1e-12)
         with pytest.raises(Exception, match='Mstar'):
             pm.aOrbHZ(Mstar=None)
+
+
+@pytest.mark.physics_invariant
+def test_habitable_zone_uses_selected_grid(monkeypatch):
+    """At fixed temperature each orbital radius scales with the square root of luminosity."""
+    monkeypatch.setattr(pm.SE, 'Lbol', lambda mass, age: 1.0)
+    monkeypatch.setattr(pm.SE, 'Teff', lambda mass, age: 5700.0)
+    custom = FakeStarEvo()
+    monkeypatch.setattr(custom, 'Lbol', lambda mass, age: 0.64)
+    default = pm.aOrbHZ(Mstar=1.0)
+    scaled = pm.aOrbHZ(Mstar=1.0, StarEvo=custom)
+    assert scaled['HZ'] < default['HZ']
+    for boundary, radius in default.items():
+        assert scaled[boundary] == pytest.approx(0.8 * radius, rel=1e-10)
+    assert pm.aOrbHZ(Mstar=1.0) == default
+
+
+def test_extended_flux_uses_the_selected_grid(monkeypatch):
+    """A fourfold luminosity at the reference age divides the X-ray flux by four."""
+    monkeypatch.setattr(pm.SE, 'Lbol', lambda mass, age: 1.0)
+    monkeypatch.setattr(pm.SE, 'Teff', lambda mass, age: 5700.0)
+    grid = FakeStarEvo()
+    grid.Lbol = lambda mass, age: 4.0 if age == 5000.0 else 1.0
+    state = pm.ExtendedQuantities(
+        Mstar=1.0, Age=100.0, OmegaEnv=1.0, OmegaCore=1.0, StarEvo=grid
+    )
+    default = pm.aOrbHZ(Mstar=1.0)['HZ']
+    expected = state['Lx'] / (4.0 * const.Pi * (2 * default * const.AU) ** 2)
+    assert_allclose(state['FxHZ'], expected, rtol=1e-12)
+    assert state['FxHZ'] > 0

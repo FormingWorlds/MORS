@@ -21,7 +21,11 @@ mors download all
 
 ## Step 1: Compute HZ boundaries for a single stellar mass
 
-By default, `aOrbHZ` uses stellar parameters at 5000 Myr if `Age` is not specified:
+A `Star` uses the last available model on its own track if the track ends before `AgeHZ`.
+MORS logs the requested age and the age it uses, both in Myr.
+A shorter list of output ages does not change this reference age.
+
+For a direct call to `aOrbHZ`, choose an `Age` on the track. The default is 5000 Myr.
 
 ```python
 import mors
@@ -102,3 +106,18 @@ print(star.aOrbHZ["MoistGreenhouse"])
 [^cite-kopparapu2013b]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Erratum: "Habitable Zones around Main-sequence Stars: New Estimates" (2013, ApJ, 765, 131)](https://doi.org/10.1088/0004-637X/770/1/82)*, The Astrophysical Journal, 770, 82, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...770...82K/abstract).
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
+
+## Select a stellar grid
+
+Pass the same stellar evolution model to each calculation that uses a particular chemical composition.
+A separate call without `StarEvo` uses the default grid.
+
+```python
+import mors
+
+grid = mors.StarEvo(evoModels="X0p67336_Z0p03090_A1p875")
+print(mors.aOrbHZ(Mstar=0.97, StarEvo=grid)["HZ"])  # AU
+print(mors.aOrbHZ(Mstar=0.97)["HZ"])  # AU, default grid
+```
+
+[Stellar composition](../Explanations/habitablezone.md#stellar-composition) explains why the distances can differ.

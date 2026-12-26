@@ -102,7 +102,7 @@ class Star:
         self._LoadEvoTracks(Age,OmegaEnv,OmegaCore,AgesOut=AgesOut)
 
         # Get HZ boundaries
-        self.aOrbHZ = phys.aOrbHZ(Mstar=self.Mstar,params=self.params)
+        self.aOrbHZ = phys.aOrbHZ(Mstar=self.Mstar, params=self.params, StarEvo=self.StarEvo)
 
         return
 
@@ -126,6 +126,12 @@ class Star:
 
         # Get ending age as end of stellar evolution track
         self.AgeMax = self.StarEvo.ModelData[self.Mstar]['Age'][-1]
+        if self.params['AgeHZ'] > self.AgeMax:
+            log.warning(
+                'AgeHZ = %g Myr exceeds the track for %g Msun. Use the last model at %g Myr.',
+                self.params['AgeHZ'], self.Mstar, self.AgeMax,
+            )
+            self.params['AgeHZ'] = self.AgeMax
 
         # If needing to get initial rotation rate then get it
         if Age is not None:

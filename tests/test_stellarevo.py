@@ -486,3 +486,76 @@ def test_starevo_default_arguments_load_grid():
     # Default-loaded grid reproduces the solar calibration and stays positive.
     assert lbol > 0.0
     assert_allclose(lbol, 1.0, atol=0.2)
+
+
+@pytest.mark.reference_pinned
+@pytest.mark.physics_invariant
+def test_grid_selection(validation_plot):
+    """Compare two load orders against each Spada et al. (2013) grid in isolation."""
+    from mors import constants
+
+    masses = [0.97, 1.0]
+    grids = [SOLAR_MODEL_SET, 'X0p67336_Z0p03090_A1p875']
+    reference = {}
+    saved = se.ModelDataDefault
+    try:
+        for name in grids:
+            model = mors.StarEvo(evoModels=name)
+            model.LoadTrack(masses[0])
+            se.ModelDataDefault = model.ModelData
+            reference[name] = [mors.aOrbHZ(Mstar=m)['HZ'] for m in masses]
+        assert not np.allclose(reference[grids[0]], reference[grids[1]], rtol=1e-10)
+        values = []
+        for order in (grids, grids[::-1]):
+            se.ModelDataDefault = mors.StarEvo().ModelData
+            initial = mors.Lbol(0.97, 5000.0)
+            result = {}
+            for name in order:
+                cluster = mors.Cluster(
+                    Mstar=masses, Omega=[1.0, 1.0], AgesOut=2.0, evoModels=name
+                )
+                result[name] = cluster.aOrbHZ['HZ']
+                assert_allclose(result[name], reference[name], rtol=1e-10)
+                for member, radius in zip(cluster.stars, reference[name], strict=True):
+                    assert_allclose(member.aOrbHZ['HZ'], radius, rtol=1e-10)
+                    area = 4 * constants.Pi * (radius * constants.AU) ** 2
+                    for band in ('x', 'euv1', 'euv2', 'euv', 'ly'):
+                        flux = member.Tracks[f'F{band}HZ']
+                        assert_allclose(flux * area, member.Tracks[f'L{band}'], rtol=1e-10)
+                assert_allclose(mors.Lbol(0.97, 5000.0), initial, rtol=0, atol=0)
+            values.append(np.concatenate([result[name] for name in grids]))
+    finally:
+        se.ModelDataDefault = saved
+
+    def figure():
+        """Show the two orders side by side for each grid and stellar mass."""
+        import matplotlib.pyplot as plt
+
+        fig, ax = plt.subplots()
+        x = np.arange(4)
+        ax.plot(x - 0.08, values[0], 'o')
+        ax.plot(x + 0.08, values[1], 's')
+        ax.set_xticks(x, ['Solar 0.97', 'Solar 1', 'Metal-rich 0.97', 'Metal-rich 1'])
+        ax.set(xlabel='Grid and mass [solar masses]', ylabel='Midpoint distance [AU]')
+
+        fig.tight_layout()
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        labels = [ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()]
+        for line in ax.lines:
+            points = ax.transData.transform(line.get_xydata())
+            for label in labels:
+                box = label.get_window_extent(renderer)
+                assert not any(box.contains(x, y) for x, y in points)
+        return fig
+
+    validation_plot(figure, 'mors_grid_selection')
+
+
+def test_short_track_habitable_zone():
+    """Use the last metal-poor model even if the last output is earlier."""
+    star = mors.Star(Mstar=1.0, Omega=10.0, AgesOut=100.0, evoModels='X0p73671_Z0p00535_A1p000')
+    last = star.StarEvo.ModelData[1.0]['Age'][-1]
+    assert 100.0 < last < 5000.0
+    assert star.AgeTrack[-1] == 100.0
+    assert star.aOrbHZ == mors.aOrbHZ(Mstar=1.0, Age=last, StarEvo=star.StarEvo)

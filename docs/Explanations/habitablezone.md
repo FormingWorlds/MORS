@@ -38,7 +38,9 @@ $F_X$, $F_\mathrm{EUV,1}$, $F_\mathrm{EUV,2}$, $F_\mathrm{EUV}$, and $F_\mathrm{
 These are computed as $F = L / (4\pi a_\mathrm{HZ}^2)$ for each band.
 
 !!! note
-    The habitable zone boundaries are calculated once at instantiation using stellar properties at `params['AgeHZ']` (default 5 Gyr) and held fixed throughout the evolutionary track. This reflects the interest in planets that spend billions of years in the habitable zone, for which the main-sequence stellar properties are the appropriate reference.
+    A star uses the same boundary distances throughout its evolution.
+    If the selected stellar track ends before `AgeHZ`, the star uses the luminosity and temperature of the last model on that track.
+    This choice applies both to the distances and to the fluxes at those distances.
 
 ---
 
@@ -47,3 +49,18 @@ These are computed as $F = L / (4\pi a_\mathrm{HZ}^2)$ for each band.
 [^cite-kopparapu2013b]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Erratum: "Habitable Zones around Main-sequence Stars: New Estimates" (2013, ApJ, 765, 131)](https://doi.org/10.1088/0004-637X/770/1/82)*, The Astrophysical Journal, 770, 82, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...770...82K/abstract).
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
+
+## Stellar composition
+
+Why can two stars of the same mass and age have different habitable zones?
+The stellar composition affects the luminosity and effective temperature.
+MORS takes both quantities from the grid that you select for the star.
+
+At a fixed temperature, the flux at a given boundary stays the same.
+A star with 4 times the luminosity must then lie twice as far from that boundary.
+A change in temperature also changes the flux required at the boundary.
+
+Each stellar grid stores its own interpolated tracks.
+A cluster uses the boundary distances of its individual stars, in the order of the input masses.
+
+**Where this is checked.** [Grid selection](../Validation/stellarevo.md#grid-selection) compares stars in two grids.
