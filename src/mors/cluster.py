@@ -40,17 +40,13 @@ class Cluster:
         if Mstar is None:
             raise Exception("Mstar keyword argument not set")
 
-        # Make sure Omega, OmegaEnv, and OmegaCore are well set
-        # (if Omega is set, OmegaEnv and OmegaCore will both be set to that value)
-        Omega , OmegaEnv , OmegaCore = _CheckInputRotation(Age,Omega,OmegaEnv,OmegaCore)
-
-        # Make sure arrays all same length
-        if not ( len(Mstar) == len(Omega) ):
-            raise Exception("Mstar and Omega have different lengths")
-        if not ( len(Mstar) == len(OmegaEnv) ):
-            raise Exception("Mstar and OmegaEnv have different lengths")
-        if not ( len(Mstar) == len(OmegaCore) ):
-            raise Exception("Mstar and OmegaCore have different lengths")
+        _, OmegaEnv, OmegaCore = _CheckInputRotation(Age, Omega, OmegaEnv, OmegaCore)
+        if len(Mstar) != len(OmegaEnv):
+            raise ValueError('Mstar and OmegaEnv have different lengths')
+        if OmegaCore is not None and len(Mstar) != len(OmegaCore):
+            raise ValueError('Mstar and OmegaCore have different lengths')
+        if Age is not None and not np.isscalar(Age) and len(Mstar) != len(Age):
+            raise ValueError("Mstar and Age have different lengths")
 
         # Set number of stars
         self.nStars = len(Mstar)
@@ -96,15 +92,8 @@ class Cluster:
             # Get parameters for this star in right type
             MstarStar = float(self.Mstar[iStar])
             OmegaEnvStar = float(OmegaEnv0[iStar])
-            OmegaCoreStar = float(OmegaCore0[iStar])
-
-            # Get Age depending on if it is an array or a float/int
-            if Age is None:
-                AgeIn = None
-            elif isinstance(Age,(float,int)):
-                AgeIn = Age
-            else:
-                AgeIn = Age[iStar]
+            OmegaCoreStar = None if OmegaCore0 is None else float(OmegaCore0[iStar])
+            AgeIn = Age if Age is None or np.isscalar(Age) else Age[iStar]
 
             # Create instance of star class for this star
             starTemp = star.Star(Mstar=MstarStar,Age=AgeIn,OmegaEnv=OmegaEnvStar,OmegaCore=OmegaCoreStar,
@@ -329,28 +318,17 @@ class Cluster:
 
         return Energy
 
-def _CheckInputRotation(Age,Omega,OmegaEnv,OmegaCore):
-  """Takes input rotation, checks if values are setup correctly."""
+def _CheckInputRotation(Age, Omega, OmegaEnv, OmegaCore):
+    """Distinguish surface measurements from initial rotation rates in solar units."""
+    if Age is not None and OmegaCore is not None:
+        raise ValueError('cannot set both Age and OmegaCore as arguments of Cluster')
+    if Omega is not None:
+        if OmegaEnv is not None or OmegaCore is not None:
+            raise ValueError('cannot set OmegaEnv and OmegaCore separately with Omega')
+        OmegaEnv = Omega
+        if Age is None:
+            OmegaCore = Omega
+    elif OmegaEnv is None or (Age is None and OmegaCore is None):
+        raise ValueError('must set either Omega or OmegaEnv with Age or OmegaCore')
 
-  # Make sure if Age is set that OmegaCore is not set
-  if ( Age is not None ) and ( OmegaCore is not None ):
-    raise Exception( "cannot set both Age and OmegaCore as arguments of Cluster" )
-
-  # Make sure at least one rotation rate is set
-  if ( Omega is None ):
-
-    # Since Omega is not set, make sure both OmegaEnv and OmegaCore are set
-    if ( OmegaEnv is None ) or ( OmegaCore is None ):
-      raise Exception( "must set either Omega or both OmegaEnv and OmegaCore as arugment of Star" )
-
-  else:
-
-    # Since Omega is set, make sure both OmegaEnv and OmegaCore are not set
-    if not ( ( OmegaEnv is None ) and ( OmegaCore is None ) ):
-      raise Exception( "cannot set OmegaEnv and OmegaCore when Omega is set as arugment of Star" )
-
-    # Set both OmegaEnv and OmegaCore to Omega
-    OmegaEnv = Omega
-    OmegaCore = Omega
-
-  return Omega , OmegaEnv , OmegaCore
+    return Omega, OmegaEnv, OmegaCore

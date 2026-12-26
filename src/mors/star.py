@@ -44,7 +44,8 @@ class Star:
         The user should not specify OmegaCore and Age simultaneously, and if Age is set then either Omega or OmegaEnv can be
         used to specify the surface rotation rate.
 
-        The user can also specify the initial rotation rate using using a percentile of the 1 Myr rotation distribution via the ``percentile`` keyword argument.
+        A percentile specifies the initial rotation rate at 1 Myr. With ``percentile``,
+        omit ``Age`` or set it to 1 Myr.
 
         Parameters
         ----------
@@ -152,7 +153,7 @@ class Star:
                                         params=self.params , StarEvo=self.StarEvo )
 
         # Set the percentile of this track in the starting distribution
-        self.percentile = Percentile( Mstar=self.Mstar , Omega=OmegaEnv0 )
+        self.percentile = Percentile(Mstar=self.Mstar, Omega=OmegaEnv0, params=self.params)
 
         # Make evolutionary tracks attributes of this class
         # (this is so the user can get a track using e.g. star.Age instead of star.Tracks['Age'])
@@ -614,6 +615,9 @@ def _InputRotation(Mstar,Age,Omega,OmegaEnv,OmegaCore,Prot,percentile,params):
     # Make sure percentile and OmegaEnv are not both set
     if ( percentile is not None ) and ( OmegaEnv is not None ):
         raise Exception( "cannot set both percentile and OmegaEnv as arguments of Star" )
+
+    if percentile is not None and Age is not None and Age != 1.0:
+        raise ValueError("A rotation percentile applies only at 1 Myr")
 
     # If percentile was set to a string, get float version
     if isinstance(percentile,str):
