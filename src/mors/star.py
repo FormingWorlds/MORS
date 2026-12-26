@@ -102,7 +102,7 @@ class Star:
         self._LoadEvoTracks(Age,OmegaEnv,OmegaCore,AgesOut=AgesOut)
 
         # Get HZ boundaries
-        self.aOrbHZ = phys.aOrbHZ(Mstar=self.Mstar,params=self.params)
+        self.aOrbHZ = phys.aOrbHZ(Mstar=self.Mstar, params=self.params, StarEvo=self.StarEvo)
 
         return
 

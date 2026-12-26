@@ -61,3 +61,27 @@ Each case below says why the check exists, what it tests, how we know the right 
 ## References
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
+
+## Grid selection
+
+**Why this check exists.** A mass alone cannot identify a track when two grids use different chemical compositions.
+
+**What it tests.** The test loads the same masses in two grids, first in one order and then in the other.
+It repeats the calculation at 0.97 and 1 solar mass.
+
+**How we know the right answer.** Each grid in isolation supplies the reference luminosity and temperature.
+Loading the other grid must leave each distance unchanged.
+
+**Why it matters.** The flux at a planet falls with the square of its distance from the star.
+A distance from the wrong grid changes the inferred exposure.
+
+![Grid selection](../assets/validation/mors_grid_selection.svg#only-light){ width="80%" }
+![Grid selection](../assets/validation/mors_grid_selection_dark.svg#only-dark){ width="80%" }
+
+**How to read the plot.** Each pair of points gives the habitable zone midpoint in AU for the two load orders. The points for the same mass and grid must agree.
+
+??? info "Test details"
+    - Reference: Separate stellar grids at the same age.
+    - Tolerance: Relative error at most 1e-10.
+    - Test id: `test_grid_selection`.
+    - Command: `pytest tests/test_stellarevo.py -k test_grid_selection`.

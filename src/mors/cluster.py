@@ -11,7 +11,6 @@ import numpy as np
 
 # Imports for mors modules
 import mors.parameters as params
-import mors.physicalmodel as phys
 import mors.star as star
 
 log = logging.getLogger("fwl." + __name__)
@@ -76,8 +75,11 @@ class Cluster:
         # Get evolutionary tracks
         self._LoadEvoTracks(Age,OmegaEnv,OmegaCore,verbose)
 
-        # Get HZ boundaries
-        self.aOrbHZ = phys.aOrbHZ(Mstar=self.Mstar,params=self.params)
+        # Each star uses its own interpolated track for these distances in AU.
+        self.aOrbHZ = {
+            key: np.array([member.aOrbHZ[key] for member in self.stars])
+            for key in self.stars[0].aOrbHZ
+        }
 
         return
 

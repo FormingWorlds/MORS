@@ -312,7 +312,7 @@ def ExtendedQuantities(StarState=None,Mstar=None,Age=None,OmegaEnv=None,OmegaCor
     StarState['Lly'] , StarState['Fly'] , StarState['Rly'] = _Lymanalpha(StarState,params=params)
 
     # Get habitable zone fluxes in erg s^-1 cm^-2
-    aOrbHZ2 = aOrbHZ( Mstar=StarState['Mstar'] , params=params )
+    aOrbHZ2 = aOrbHZ(Mstar=StarState['Mstar'], params=params, StarEvo=StarEvo)
     StarState['FxHZ'] = StarState['Lx'] / ( 4.0 * const.Pi * (aOrbHZ2['HZ']*const.AU)**2.0 )
     StarState['Feuv1HZ'] = StarState['Leuv1'] / ( 4.0 * const.Pi * (aOrbHZ2['HZ']*const.AU)**2.0 )
     StarState['Feuv2HZ'] = StarState['Leuv2'] / ( 4.0 * const.Pi * (aOrbHZ2['HZ']*const.AU)**2.0 )
@@ -1179,7 +1179,7 @@ def ProtSat(Mstar=None,Age=None,param='XUV',params=params.paramsDefault,StarEvo=
 
     return Prot
 
-def aOrbHZ(Mstar=None,Age=None,params=params.paramsDefault):
+def aOrbHZ(Mstar=None, Age=None, params=params.paramsDefault, StarEvo=None):
     """Takes stellar mass, returns orbital distances of habitable zone boundaries.
 
     This function can be used to get the habitable zone boundary orbital distances as a function of stellar mass
@@ -1190,8 +1190,8 @@ def aOrbHZ(Mstar=None,Age=None,params=params.paramsDefault):
     luminosities and effective temperatures come from the stellar models of Spada et al. (2013). The dictionary
     that is returned contains the following elements: 'RecentVenus', 'RunawayGreenhouse', 'MoistGreenhouse',
     'MaximumGreenhouse', 'EarlyMars', and 'HZ'. While the first five are obvious and correspond to the boundaries
-    in Kopparapu et al. (2013a), the final one is defined in Johnstone et al. (2020) as the average of the
-    runaway greenhouse and moist greenhouse orbital distances. All are calculated in AU.
+    in Kopparapu et al. (2013a), HZ is the mean of the moist greenhouse and
+    maximum greenhouse distances. All distances are in AU.
 
     Parameters
     ----------
@@ -1201,6 +1201,9 @@ def aOrbHZ(Mstar=None,Age=None,params=params.paramsDefault):
         Age to get stellar parameters in Myr (default = 5000 Myr).
     params : dict , optional
         Dictionary holding model parameters.
+    StarEvo : mors.stellarevo.StarEvo, optional
+        Grid for the luminosity and effective temperature. The default grid
+        applies when this argument is absent.
 
     Returns
     -------
@@ -1220,11 +1223,9 @@ def aOrbHZ(Mstar=None,Age=None,params=params.paramsDefault):
     aOrbHZAll = {}
 
     # Set effective temperatures and luminosities of stars
-    Lbol = SE.Lbol( Mstar , Age )
-    Teff = SE.Teff( Mstar , Age )
-
-    # Converf Teff to Tstar
-    Teff += -5780.0
+    grid = SE if StarEvo is None else StarEvo
+    Lbol = grid.Lbol(Mstar, Age)
+    Teff = grid.Teff(Mstar, Age) - 5780.0
 
     # Get Recent Venus limit
     SeffSun = 1.7763

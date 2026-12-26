@@ -55,6 +55,7 @@ class FakeStar:
         self.Mstar = float(Mstar)
         self.OmegaEnv = float(OmegaEnv)
         self.OmegaCore = float(OmegaCore)
+        self.aOrbHZ = fake_aOrbHZ(self.Mstar)
 
     def Value(self, Age=None, Quantity=None):
         """Return a plausible value of Quantity at the given age (Myr)."""
@@ -83,7 +84,7 @@ class FakeStar:
 
 def fake_aOrbHZ(Mstar=None, params=None):
     """Return plausible positive habitable-zone boundary distances in AU."""
-    scale = np.atleast_1d(np.asarray(Mstar, dtype=float))
+    scale = float(Mstar)
     return {
         'RunawayGreenhouse': 0.9 * scale,
         'MaximumGreenhouse': 1.7 * scale,
@@ -120,7 +121,6 @@ def cluster_mod(monkeypatch):
 
     monkeypatch.setattr(cl.star, 'Star', FakeStar)
     monkeypatch.setattr(cl.star, 'Percentile', fake_percentile)
-    monkeypatch.setattr(cl.phys, 'aOrbHZ', fake_aOrbHZ)
     return cl
 
 

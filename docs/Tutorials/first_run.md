@@ -172,3 +172,23 @@ Reload with `mors.Load` rather than `pickle.load` directly, as it re-attaches th
 star2 = mors.Load('star.pickle')
 print(star2.Lx(150.0))
 ```
+
+## Compare a star with its stellar grid
+
+Use the same composition for a star and for a separate calculation of its habitable zone.
+The boundary distances at the reference age must agree.
+
+```python
+import mors
+import numpy as np
+
+model = "X0p67336_Z0p03090_A1p875"
+grid = mors.StarEvo(evoModels=model)
+grid.LoadTrack(0.97)
+star = mors.Star(Mstar=0.97, Omega=1.0, AgesOut=10.0, evoModels=model)
+radius = mors.aOrbHZ(Mstar=0.97, StarEvo=grid)["HZ"]
+np.testing.assert_allclose(star.aOrbHZ["HZ"], radius, rtol=1e-10)
+print(radius)  # AU
+```
+
+See [Select a stellar grid](../How-to/habitablezone.md#select-a-stellar-grid) for the corresponding default calculation.
