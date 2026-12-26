@@ -1202,7 +1202,7 @@ def test_output_before_start_includes_zero(monkeypatch):
         Mstar=1.0, Omega0=10.0, AgesOut=[0, 0.5, 1, 2], params=params, StarEvo=FakeStarEvo()
     )
     np.testing.assert_array_equal(track['Age'], [1.0, 2.0])
-    assert track['dAge'][-1] == 0.5
+    np.testing.assert_array_equal(track['dAge'], [0.0, 0.5])
 
 
 def test_fit_age_below_start_names_the_observed_age():
