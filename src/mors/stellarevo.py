@@ -538,23 +538,11 @@ def LoadTrack(Mstar,ModelData=None,ClearData=False):
 
     # If ClearData is set, remove all other tracks from return dictionary, but not ModelDataDefault
     if ClearData:
-
-        # Do this by making a new dictionary and copying stuff in
-
-        # Make deepcopy of dictionary
-        ModelDataOld = copy.deepcopy(ModelData)
-
-        # Make new dictionary
-        ModelData = {}
-
-        # Make new MstarAll array
-        ModelData['MstarAll'] = np.array([Mstar])
-
-        # Add properties
-        ModelData['ParamsAll'] = ModelDataOld['ParamsAll']
-
-        # Add tracks for this mass bin
-        ModelData[Mstar] = ModelDataOld[Mstar]
+        return {
+            'MstarAll': np.array([Mstar]),
+            'ParamsAll': copy.deepcopy(ModelData['ParamsAll']),
+            Mstar: copy.deepcopy(ModelData[Mstar]),
+        }
 
     return ModelData
 

@@ -21,7 +21,11 @@ mors download all
 
 ## Step 1: Compute HZ boundaries for a single stellar mass
 
-By default, `aOrbHZ` uses stellar parameters at 5000 Myr if `Age` is not specified:
+A `Star` uses the last available model on its own track if the track ends before `AgeHZ`.
+MORS logs the requested age and the age it uses, both in Myr.
+A shorter list of output ages does not change this reference age.
+
+For a direct call to `aOrbHZ`, choose an `Age` on the track. The default is 5000 Myr.
 
 ```python
 import mors

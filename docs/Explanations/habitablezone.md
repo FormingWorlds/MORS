@@ -38,7 +38,9 @@ $F_X$, $F_\mathrm{EUV,1}$, $F_\mathrm{EUV,2}$, $F_\mathrm{EUV}$, and $F_\mathrm{
 These are computed as $F = L / (4\pi a_\mathrm{HZ}^2)$ for each band.
 
 !!! note
-    The habitable zone boundaries are calculated once at instantiation using stellar properties at `params['AgeHZ']` (default 5 Gyr) and held fixed throughout the evolutionary track. This reflects the interest in planets that spend billions of years in the habitable zone, for which the main-sequence stellar properties are the appropriate reference.
+    A star uses the same boundary distances throughout its evolution.
+    If the selected stellar track ends before `AgeHZ`, the star uses the luminosity and temperature of the last model on that track.
+    This choice applies both to the distances and to the fluxes at those distances.
 
 ---
 
