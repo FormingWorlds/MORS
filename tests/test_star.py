@@ -763,3 +763,60 @@ def test_per_percentile_clamps_out_of_range_rotation():
     # The median rate (3) sits at the middle of the distribution.
     assert interior == pytest.approx(50.0, abs=0.1)
     assert 0.0 < interior < 100.0
+
+
+@pytest.mark.reference_pinned
+@pytest.mark.physics_invariant
+def test_emission_window(solar_star, validation_plot):
+    """Integrate a straight line between two Spada samples using its analytic primitive."""
+    from mors import constants
+
+    t0, t1, t2 = solar_star.AgeTrack[:3]
+    l0, l1 = solar_star.LxTrack[:2]
+    ends = t0 + (t1 - t0) * np.array([0.125, 0.25, 0.5, 0.75, 1.0])
+    widths = ends - t0
+    slope = (l1 - l0) / (t1 - t0)
+    expected = widths * (l0 + slope * widths / 2) * constants.Myr
+    energy = solar_star.IntegrateEmission
+    measured = np.array([energy(t0, end, Band='Xray') for end in ends])
+    assert_allclose(measured, expected, rtol=1e-12, atol=0)
+    assert energy(ends[1], ends[1], Band='Xray') == 0
+    parts = energy(t0, t1, Band='Xray') + energy(t1, t2, Band='Xray')
+    assert_allclose(energy(t0, t2, Band='Xray'), parts, rtol=1e-12)
+    assert expected[-1] > 2 * expected[0]
+
+    def figure():
+        """Compare integrated energy with the analytic value for each duration."""
+        import matplotlib.pyplot as plt
+
+        fig, ax = plt.subplots()
+        ax.plot(widths, measured / expected, 'o')
+        ax.set(xlabel='Duration [Myr]', ylabel='Energy / analytic energy', ylim=(0.95, 1.05))
+
+        fig.tight_layout()
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        labels = [ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()]
+        for line in ax.lines:
+            points = ax.transData.transform(line.get_xydata())
+            for label in labels:
+                box = label.get_window_extent(renderer)
+                assert not any(box.contains(x, y) for x, y in points)
+        return fig
+
+    validation_plot(figure, 'mors_emission_window')
+
+
+@pytest.mark.physics_invariant
+def test_cluster_short_window_fluence():
+    """Each member contributes its own fluence at 1 AU over a partial step."""
+    from mors import constants
+
+    cluster = mors.Cluster(Mstar=[0.97, 1.0], Omega=[1.0, 2.0], AgesOut=2.0)
+    start, stop = 1.02, 1.04
+    fluence = cluster.IntegrateEmission(start, stop, Band='Xray', aOrb=1.0)
+    for star, value in zip(cluster.stars, fluence, strict=True):
+        assert star.AgeTrack[0] < start < stop < star.AgeTrack[1]
+        light = np.interp([start, stop], star.AgeTrack, star.LxTrack)
+        expected = np.mean(light) * (stop - start) * constants.Myr
+        assert_allclose(value * 4 * constants.Pi * constants.AU**2, expected, rtol=1e-12)

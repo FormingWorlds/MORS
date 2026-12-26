@@ -126,3 +126,17 @@ $F_X$, $F_\mathrm{EUV,1}$, $F_\mathrm{EUV,2}$, $F_\mathrm{EUV}$, and $F_\mathrm{
 [^cite-wood2005]: B. E. Wood, S. Redfield, J. L. Linsky, H.-R. Müller, G. P. Zank, *[Stellar Lyα Emission Lines in the Hubble Space Telescope Archive: Intrinsic Line Fluxes and Absorption from the Heliosphere and Astrospheres](https://doi.org/10.1086/430523)*, The Astrophysical Journal Supplement Series, 159, 118-140, 2005. [SciX](https://scixplorer.org/abs/2005ApJS..159..118W/abstract).
 
 [^cite-linsky2013]: J. L. Linsky, K. France, T. Ayres, *[Computing Intrinsic Lyα Fluxes of F5 V to M5 V Stars](https://doi.org/10.1088/0004-637X/766/2/69)*, The Astrophysical Journal, 766, 69, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...766...69L/abstract).
+
+## Energy between samples
+
+How much energy does a star emit during part of a time step?
+MORS joins neighbouring luminosities with straight lines and evaluates each line at the limits of the requested interval.
+Only the area inside the interval contributes.
+
+For one segment, multiply its duration in seconds by the mean of the two endpoint luminosities in erg/s.
+The result is the energy in erg. Add the segment energies for an interval that crosses a sample.
+For a fixed orbital radius in cm, divide the energy by the area of a sphere of that radius to obtain fluence in erg/cm².
+
+**Known limit.** A straight line cannot reproduce a flare between samples.
+
+**Where this is checked.** [Energy within a time interval](../Validation/star.md#energy-within-a-time-interval) compares subintervals with the integral of a straight line.

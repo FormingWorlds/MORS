@@ -41,3 +41,27 @@ The case below says why the check exists, what it tests, how we know the right a
 ## References
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
+
+## Energy within a time interval
+
+**Why this check exists.** Two limits can fall between the same pair of samples.
+Counting a complete time step can give too much energy.
+
+**What it tests.** The test integrates X-ray luminosity over part of the first interval on a solar mass track.
+It also checks the sum across a sample.
+
+**How we know the right answer.** The integral of a straight line equals the duration times the mean of its endpoint values.
+A zero duration gives exactly zero energy.
+
+**Why it matters.** This energy sets the X-ray exposure that a planet receives during a short interval.
+
+![Energy within a time interval](../assets/validation/mors_emission_window.svg#only-light){ width="80%" }
+![Energy within a time interval](../assets/validation/mors_emission_window_dark.svg#only-dark){ width="80%" }
+
+**How to read the plot.** The horizontal axis gives the duration in Myr. The vertical axis gives the computed energy divided by the exact integral. Every point must lie at 1.
+
+??? info "Test details"
+    - Reference: Integral of a linear luminosity in erg/s over time in seconds.
+    - Tolerance: Relative error at most 1e-12 for positive intervals.
+    - Test id: `test_emission_window`.
+    - Command: `pytest tests/test_star.py -k test_emission_window`.

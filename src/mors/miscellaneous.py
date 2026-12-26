@@ -6,7 +6,6 @@ import inspect
 import sys
 import numpy as np
 import pickle
-import copy
 import pathlib
 
 # Imports for mors modules
@@ -168,32 +167,23 @@ def ActivityLifetime(Age=None,Track=None,Threshold=None,AgeMax=None):
     return 0.0
 
 def IntegrateEmission(AgeMin=None,AgeMax=None,Age=None,Luminosity=None,aOrb=None):
-    """
-    Takes evolutionary track for parameter, calculates when value drops below threshold.
-
-    This code can be used to integrate a star's luminosity between two ages. This can be applied to Lx, Leuv, or any
-    other luminosity and the result is a total energy emitted in this time in erg. If the user also specifies an orbital
-    distance using the aOrb keyword argument, the code integrates the flux at this obital distance returns a fluence
-    in erg cm^-2.
+    """Integrate a piecewise linear luminosity track over an age interval.
 
     Parameters
     ----------
-    AgeMin : float
-        Start of time period to integrate in Myr.
-    AgeMax : float
-        End of time period to integrate in Myr.
-    Age : numpy.ndarray
-        Age array for evolutionary track.
-    Luminosity : numpy.ndarray
-        Value array for evolutionary track.
-    aOrb : float , optional
-        Orbital distance to get fluence at in AU.
+    AgeMin, AgeMax : float
+        Finite lower and upper ages in Myr within the track, in that order.
+    Age : array_like
+        Strictly increasing sample ages in Myr.
+    Luminosity : array_like
+        Luminosity in erg/s at each sample age.
+    aOrb : float, optional
+        Positive orbital distance in AU for a fluence calculation.
 
     Returns
-    ----------
-    Energy : float
-        Integrated luminosity of flux in erg or erg cm^-2.
-
+    -------
+    float
+        Energy in erg or, with aOrb, fluence in erg/cm². Equal ages give zero.
     """
 
     # Make sure parameters set
@@ -206,49 +196,33 @@ def IntegrateEmission(AgeMin=None,AgeMax=None,Age=None,Luminosity=None,aOrb=None
     if Luminosity is None:
         raise Exception("required argument Luminosity not set")
 
-    # Make sure Age and Luminosity same length
-    if not ( len(Age) == len(Luminosity) ):
-        raise Exception("Age and Luminosity are different lengths")
+    ages = np.asarray(Age, dtype=float)
+    light = np.asarray(Luminosity, dtype=float)
+    if ages.ndim != 1 or ages.shape != light.shape or not ages.size:
+        raise ValueError('Age and Luminosity are different lengths or invalid vectors')
+    if not np.all(np.isfinite(ages)) or np.any(np.diff(ages) <= 0):
+        raise ValueError('Age must contain finite, strictly increasing samples')
+    if not np.all(np.isfinite(light)):
+        raise ValueError('Luminosity must contain finite samples')
+    if not ages[0] <= AgeMin <= ages[-1]:
+        raise ValueError('AgeMin not in range of evolutionary track')
+    if not ages[0] <= AgeMax <= ages[-1]:
+        raise ValueError('AgeMax not in range of evolutionary track')
+    if AgeMax < AgeMin:
+        raise ValueError('AgeMax must be at least AgeMin')
+    if aOrb is not None and (not np.isfinite(aOrb) or aOrb <= 0):
+        raise ValueError('aOrb must be finite and positive')
+    if AgeMin == AgeMax:
+        return 0.0
 
-    # Make sure AgeMin and AgeMax is in track
-    if not ( ( AgeMin >= Age[0] ) and ( AgeMin <= Age[-1] ) ):
-        raise Exception("AgeMin not in range of evolutionary track")
-    if not ( ( AgeMax >= Age[0] ) and ( AgeMax <= Age[-1] ) ):
-        raise Exception("AgeMax not in range of evolutionary track")
+    inside = (ages > AgeMin) & (ages < AgeMax)
+    times = np.concatenate(([AgeMin], ages[inside], [AgeMax]))
+    values = np.interp(times, ages, light)
+    energy = np.trapezoid(values, times) * const.Myr
+    if aOrb is not None:
+        energy /= 4.0 * const.Pi * (aOrb * const.AU) ** 2
+    return float(energy)
 
-    # Get track to actually integrate
-    Track = copy.deepcopy(Luminosity)
-    if not aOrb is None:
-        Track *= 1.0 / ( 4.0 * const.Pi * (aOrb*const.AU)**2.0 )
-
-    # Get index of first age bin with age above AgeMin
-    indexMin = _getIndexGT(Age,AgeMin)
-
-    # Get index of final age bin with age below AgeMax
-    indexMax = _getIndexLT(Age,AgeMax)
-
-    # Initially take no energy then add up energy from bins
-    Energy = 0.0
-
-    # Add energy from first bin if needed (simple assumption for luminosity constant ove age bin)
-    if ( AgeMin < Age[indexMin] ):
-        Energy += ( Age[indexMin] - AgeMin ) * Track[indexMin]
-
-    # Intergate over all full bins (only if there is something to integrate)
-    if not ( indexMin == indexMax ):
-        for iAge in range(indexMin,indexMax):
-
-            # Do integration using trapezoidal rule (not the chained version)
-            Energy += 0.5 * ( Age[iAge+1] - Age[iAge] ) * ( Track[iAge] + Track[iAge+1] )
-
-    # Add energy from final bin if needed (simple assumption for luminosity constant ove age bin)
-    if ( AgeMax > Age[indexMax] ):
-        Energy += ( AgeMax - Age[indexMax] ) * Track[indexMax]
-
-    # So far, units of Age were in Myr when integrating, so include also Myr to s conversion
-    Energy *= const.Myr
-
-    return Energy
 
 def _getIndexLTordered(Xarray,X):
     """Takes min to max ordered array of values and a value, returns index of closest element in array smaller than value."""

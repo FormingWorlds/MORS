@@ -286,3 +286,40 @@ def test_integrate_emission_missing_and_out_of_range_raise():
         misc.IntegrateEmission(AgeMin=-1.0, AgeMax=2.0, Age=Age, Luminosity=Lum)
     with pytest.raises(Exception, match='AgeMax not in range'):
         misc.IntegrateEmission(AgeMin=0.0, AgeMax=5.0, Age=Age, Luminosity=Lum)
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('lo, hi', [(1.25, 1.5), (1.25, 4.5), (1.0, 3.0), (1.5, 1.5)])
+def test_emission_window_on_linear_track(lo, hi):
+    """The primitive of (1 + 2t) in Myr is t + t², also between samples."""
+    age = np.array([1.0, 3.0, 5.0])
+    luminosity = (1 + 2 * age) * 1e28
+    expected = (hi - lo) * (1 + hi + lo) * 1e28 * const.Myr
+    energy = misc.IntegrateEmission(lo, hi, age, luminosity)
+    fluence = misc.IntegrateEmission(lo, hi, age, luminosity, aOrb=0.5)
+    assert energy == pytest.approx(expected, rel=1e-12, abs=0)
+    assert fluence == pytest.approx(expected / (const.Pi * const.AU**2), rel=1e-12, abs=0)
+    np.testing.assert_array_equal(luminosity, (1 + 2 * age) * 1e28)
+
+
+@pytest.mark.physics_invariant
+def test_emission_window_adds_at_a_knot():
+    """Each half of a triangular peak contributes its own trapezoid."""
+    age = np.array([1.0, 3.0, 7.0])
+    luminosity = np.array([1.0, 5.0, 1.0]) * 1e28
+    left = misc.IntegrateEmission(2.0, 3.0, age, luminosity)
+    right = misc.IntegrateEmission(3.0, 5.0, age, luminosity)
+    total = misc.IntegrateEmission(2.0, 5.0, age, luminosity)
+    assert total == pytest.approx(12e28 * const.Myr, rel=1e-12)
+    assert total == pytest.approx(left + right, rel=1e-12)
+    assert right == pytest.approx(2 * left, rel=1e-12)
+
+
+@pytest.mark.parametrize('lo, hi', [(2.5, 1.5), (np.nan, 2.0), (1.5, np.inf)])
+def test_invalid_emission_window(lo, hi):
+    """Reject unordered and nonfinite ages without a change to the input track."""
+    age = np.array([1.0, 3.0])
+    luminosity = np.array([2e28, 4e28])
+    with pytest.raises(ValueError, match='Age'):
+        misc.IntegrateEmission(lo, hi, age, luminosity)
+    np.testing.assert_array_equal(luminosity, [2e28, 4e28])
