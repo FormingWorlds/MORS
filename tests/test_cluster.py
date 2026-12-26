@@ -54,7 +54,8 @@ class FakeStar:
     def __init__(self, Mstar=None, OmegaEnv=None, OmegaCore=None, **kwargs):
         self.Mstar = float(Mstar)
         self.OmegaEnv = float(OmegaEnv)
-        self.OmegaCore = float(OmegaCore)
+        self.age = kwargs.get('Age')
+        self.OmegaCore = None if OmegaCore is None else float(OmegaCore)
 
     def Value(self, Age=None, Quantity=None):
         """Return a plausible value of Quantity at the given age (Myr)."""
@@ -358,19 +359,25 @@ def test_save_and_reload_roundtrip(cluster_mod, tmp_path):
     assert alias_target.stat().st_size > 0
 
 
-def test_age_scalar_and_array_construction(cluster_mod):
-    """Age can be a shared scalar or a per-star array at construction time."""
-    Mstar = np.linspace(0.6, 1.1, 3)
-    Omega = np.linspace(2.0, 20.0, 3)
-    # Scalar age shared by all stars.
-    cluster_scalar = cluster_mod.Cluster(Mstar=Mstar, Omega=Omega, Age=50.0)
-    assert cluster_scalar.nStars == 3
-    # Per-star age array, one entry per mass.
-    ages = np.array([10.0, 100.0, 1000.0])
-    cluster_array = cluster_mod.Cluster(Mstar=Mstar, Omega=Omega, Age=ages)
-    assert cluster_array.nStars == 3
-    # Both routes yield positive rotation values.
-    assert np.all(cluster_array.Values(Age=100.0, Quantity='OmegaEnv') > 0.0)
+@pytest.mark.parametrize('rate', ['Omega', 'OmegaEnv'])
+@pytest.mark.parametrize('age', [50.0, np.array([10.0, 100.0, 1000.0])])
+def test_age_scalar_and_array_construction(cluster_mod, rate, age):
+    """Only the surface rate is known at the measurement age of each star."""
+    masses = np.linspace(0.6, 1.1, 3)
+    rates = np.linspace(2.0, 20.0, 3)
+    cluster = cluster_mod.Cluster(Mstar=masses, Age=age, **{rate: rates})
+    assert_allclose([star.age for star in cluster.stars], np.broadcast_to(age, masses.shape))
+    assert_allclose([star.OmegaEnv for star in cluster.stars], rates)
+    assert all(star.OmegaCore is None for star in cluster.stars)
+    assert np.all(cluster.Values(Age=100.0, Quantity='OmegaEnv') > 0.0)
+
+
+def test_cluster_rotation_lengths(cluster_mod):
+    """A core rate at the initial age and a measurement age each need one value per star."""
+    with pytest.raises(ValueError, match='Age'):
+        cluster_mod.Cluster(Mstar=[0.6, 0.8], Age=[10.0], Omega=[1.0, 3.0])
+    with pytest.raises(ValueError, match='OmegaCore'):
+        cluster_mod.Cluster(Mstar=[0.6, 0.8], OmegaEnv=[1.0, 3.0], OmegaCore=[1.0])
 
 
 def test_construction_input_validation(cluster_mod):

@@ -609,6 +609,26 @@ def test_input_rotation_rejects_conflicting_arguments(overrides, match):
         _input_rotation(**overrides)
 
 
+@pytest.mark.parametrize('percentile', [50.0, 'fast'])
+def test_percentile_age(percentile):
+    """A percentile specifies a rotation at 1 Myr only."""
+    with pytest.raises(ValueError, match='1 Myr'):
+        _input_rotation(percentile=percentile, Age=60.0)
+    initial = _input_rotation(percentile=percentile, Age=1.0)
+    assert initial == pytest.approx(_input_rotation(percentile=percentile))
+    assert initial[0] > 0
+
+
+def test_percentile_mass_bin():
+    """The reported percentile uses the stellar mass interval set for the track."""
+    settings = dict(paramsDefault, dMstarPer=0.02)
+    star = mors.Star(Mstar=1.0, Omega=5.0, AgesOut=10.0, params=settings)
+    expected = mors.Percentile(Mstar=1.0, Omega=5.0, params=settings)
+    assert 0 < expected < 100
+    assert expected != pytest.approx(mors.Percentile(Mstar=1.0, Omega=5.0))
+    assert star.percentile == pytest.approx(expected)
+
+
 def test_input_rotation_resolves_valid_specifications():
     """``_InputRotation`` maps each valid input to a consistent (Omega, env, core).
 
