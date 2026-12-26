@@ -29,7 +29,7 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `micron` | $1.0 \times 10^{-4}$ | cm |
 | `mm` | $0.1$ | cm |
 | `cm` | $1.0$ | cm |
-| `m` | $1.0 \times 10^{3}$ | cm |
+| `m` | $1.0 \times 10^{2}$ | cm |
 | `km` | $1.0 \times 10^{5}$ | cm |
 | `Rearth` | $6.371 \times 10^{8}$ | cm |
 | `Rjup` | $6.9911 \times 10^{9}$ | cm |
