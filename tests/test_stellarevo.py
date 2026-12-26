@@ -550,3 +550,12 @@ def test_grid_selection(validation_plot):
         return fig
 
     validation_plot(figure, 'mors_grid_selection')
+
+
+def test_short_track_habitable_zone():
+    """Use the last metal-poor model even if the last output is earlier."""
+    star = mors.Star(Mstar=1.0, Omega=10.0, AgesOut=100.0, evoModels='X0p73671_Z0p00535_A1p000')
+    last = star.StarEvo.ModelData[1.0]['Age'][-1]
+    assert 100.0 < last < 5000.0
+    assert star.AgeTrack[-1] == 100.0
+    assert star.aOrbHZ == mors.aOrbHZ(Mstar=1.0, Age=last, StarEvo=star.StarEvo)

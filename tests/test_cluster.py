@@ -406,3 +406,12 @@ def test_check_input_rotation_expands_and_validates():
     assert Omega2 is None
     assert_allclose(OmegaEnv2, 2.0, rtol=1e-12)
     assert_allclose(OmegaCore2, 4.0, rtol=1e-12)
+
+
+def test_boundary_distances_follow_input_mass_order(cluster_mod):
+    """Associate each distance with the corresponding star in an unsorted cluster."""
+    masses = np.array([0.8, 1.0, 0.6])
+    cluster = cluster_mod.Cluster(Mstar=masses, Omega=np.ones(3))
+    for key, values in cluster.aOrbHZ.items():
+        expected = [fake_aOrbHZ(mass)[key] for mass in masses]
+        np.testing.assert_array_equal(values, expected)
