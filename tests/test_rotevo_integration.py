@@ -59,3 +59,22 @@ def test_spada_output_ages(validation_plot):
         return fig
 
     validation_plot(figure, 'mors_rotevo_output_ages')
+
+
+@pytest.mark.parametrize(
+    'method',
+    ['ForwardEuler', 'RungeKutta4', 'RungeKuttaFehlberg', 'Rosenbrock', 'RosenbrockFixed'],
+)
+def test_solar_output_cadence(method):
+    """Each solver reaches every requested solar age within the step budget."""
+    ages = np.array([10.3, 20.2, 100.0, 150.0])
+    params = mors.NewParams(TimeIntegrationMethod=method, nStepMax=5000)
+    star = mors.Star(Mstar=1.0, Omega=10.0, AgesOut=ages, params=params)
+    np.testing.assert_array_equal(star.AgeTrack, np.r_[1.0, ages])
+    assert np.all(star.LxTrack > 0)
+
+
+def test_age_below_solar_start():
+    """Name the observed rotation age when it precedes the stellar track."""
+    with pytest.raises(ValueError, match=r'Age .*0\.5.*at least 1(?:\.0)? Myr'):
+        mors.Star(Mstar=1.0, Age=0.5, Prot=5.0)

@@ -1205,3 +1205,56 @@ def test_output_at_initial_age_only():
     np.testing.assert_array_equal(track['Age'], [1.0])
     np.testing.assert_array_equal(track['dAge'], [0.0])
     np.testing.assert_array_equal(track['OmegaEnv'], [10.0])
+
+
+@pytest.mark.parametrize(
+    'method',
+    ['ForwardEuler', 'RungeKutta4', 'RungeKuttaFehlberg', 'Rosenbrock', 'RosenbrockFixed'],
+)
+def test_step_after_short_output_interval(monkeypatch, method):
+    """A clipped step must not set the cadence for the rest of the track."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-0.01, -0.01))
+    params = make_params()
+    params.update(TimeIntegrationMethod=method, nStepMax=500)
+    ages = np.array([10.3, 20.2, 100.0, 150.0])
+    track = rotevo.EvolveRotation(
+        Mstar=1.0, Omega0=10.0, AgesOut=ages, params=params, StarEvo=FakeStarEvo()
+    )
+    np.testing.assert_array_equal(track['Age'], np.r_[1.0, ages])
+    assert np.all(track['dAge'][1:] > np.spacing(ages))
+
+
+@pytest.mark.parametrize('method', ['ForwardEuler', 'RungeKutta4'])
+def test_output_within_one_spacing_of_step(monkeypatch, method):
+    """Reach a target one float beyond the nominal step without a residual step."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-0.01, -0.01))
+    params = make_params()
+    params.update(TimeIntegrationMethod=method, nStepMax=3)
+    target = np.nextafter(1.5, 2.0)
+    track = rotevo.EvolveRotation(
+        Mstar=1.0,
+        Omega0=10.0,
+        AgesOut=[target, 1.75, 2.25],
+        params=params,
+        StarEvo=FakeStarEvo(),
+    )
+    np.testing.assert_array_equal(track['Age'], [1.0, target, 1.75, 2.25])
+    np.testing.assert_array_equal(track['dAge'][1:], np.diff(track['Age']))
+
+
+def test_output_before_start_includes_zero(monkeypatch):
+    """Only the starting age and later samples belong in the output."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-0.01, -0.01))
+    params = make_params()
+    params.update(TimeIntegrationMethod='ForwardEuler')
+    track = rotevo.EvolveRotation(
+        Mstar=1.0, Omega0=10.0, AgesOut=[0, 0.5, 1, 2], params=params, StarEvo=FakeStarEvo()
+    )
+    np.testing.assert_array_equal(track['Age'], [1.0, 2.0])
+    assert track['dAge'][-1] == 0.5
+
+
+def test_fit_age_below_start_names_the_observed_age():
+    """Report the age supplied for the rotation measurement in Myr."""
+    with pytest.raises(ValueError, match=r'Age .*0\.5.*at least 1(?:\.0)? Myr'):
+        rotevo.FitRotation(Mstar=1.0, Age=0.5, Omega=5.0, StarEvo=FakeStarEvo())
