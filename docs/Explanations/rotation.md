@@ -164,6 +164,8 @@ How does the rotation solver reach two output ages that are closer together than
 The solver limits each step to the time left before the next requested age.
 This limit takes precedence over the minimum step.
 The star starts with an initial row at zero elapsed time.
+For forward Euler and fourth-order Runge-Kutta, the solver resumes its usual step after each output.
+A list of output ages can start at zero. A rotation measurement for a `Star` must refer to an age of at least 1 Myr.
 
 A saved row can follow several steps.
 For example, the difference between 2 rows at 10 and 60 Myr is 50 Myr, even if the last step takes less than 1 Myr.

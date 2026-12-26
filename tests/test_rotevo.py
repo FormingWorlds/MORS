@@ -133,14 +133,6 @@ def test_dagecalc_uses_next_output_age():
     assert_allclose(dAge, 0.5, rtol=1e-12)
 
 
-def test_dagecalc_scalar_output_age():
-    """A scalar output age sets the room-to-output directly (no array indexing path)."""
-    p = make_params()
-    dAge, dAgeMax = rotevo._dAgeCalc(0.5, 2.0, 100.0, 6.0, p)
-    assert_allclose(dAgeMax, 4.0, rtol=1e-12)
-    assert_allclose(dAge, 0.5, rtol=1e-12)
-
-
 # ---------------------------------------------------------------------------
 # _shouldAppend
 # ---------------------------------------------------------------------------
@@ -152,32 +144,6 @@ def test_shouldappend_no_output_list_always_true():
     assert flag is True
     # The (absent) filter is passed straight back unchanged.
     assert returned is None
-
-
-def test_shouldappend_scalar_proximity_contract():
-    """The scalar output-cadence check flags only ages within the relative tolerance.
-
-    The scalar branch emits an age when ``abs(Age / AgesOut - 1) < 1e-6``, i.e.
-    only when Age lies within one part in 1e6 of the target output age. Ages away
-    from the target on either side are rejected, so the branch is a genuine
-    two-sided proximity test rather than a one-sided "at or below" filter.
-    """
-    target = 10.0
-    # Exact hit and a hit just inside the 1e-6 relative window are flagged.
-    _, flag_exact = rotevo._shouldAppend(target, target)
-    _, flag_inside = rotevo._shouldAppend(target * (1.0 + 5.0e-7), target)
-    assert flag_exact is True
-    assert flag_inside is True
-    # An age at half the target, and one three orders of magnitude below it, are
-    # both far outside the window and rejected: the check is not "at or below".
-    _, flag_half = rotevo._shouldAppend(0.5 * target, target)
-    _, flag_tiny = rotevo._shouldAppend(1.0, 1.0e3)
-    assert flag_half is False
-    assert flag_tiny is False
-    # An age just outside the window on the high side is rejected too, so the
-    # tolerance is symmetric about the target rather than one-sided.
-    _, flag_outside = rotevo._shouldAppend(target * (1.0 + 2.0e-6), target)
-    assert flag_outside is False
 
 
 def test_shouldappend_array_hit_removes_element():
@@ -201,17 +167,6 @@ def test_shouldappend_array_miss_keeps_element():
     assert flag is False
     # No element is consumed on a miss.
     assert len(returned) == 2
-
-
-def test_shouldappend_nonascending_raises():
-    """A non-ascending output-age array trips the ordering guard.
-
-    Error contract: when the nearest output age is not the leading element the
-    function raises rather than silently skipping an output.
-    """
-    ages_out = np.array([100.0, 2.0])
-    with pytest.raises(Exception, match='indexMin is not zero'):
-        rotevo._shouldAppend(2.0, ages_out)
 
 
 # ---------------------------------------------------------------------------
@@ -730,11 +685,7 @@ def test_evolverotation_output_age_array_filters_below_agemin(monkeypatch):
 def test_evolverotation_scalar_output_age(monkeypatch):
     """A single scalar output age drives the run to that age.
 
-    Edge case: ``AgesOut`` given as a bare float is normalised to a one-element
-    array before the integration loop, so the run ends at that age via the array
-    output-cadence path. The scalar helper branches inside ``_dAgeCalc`` and
-    ``_shouldAppend`` are not reached from this entry point; this verifies the
-    scalar-input normalisation and the final age, not those scalar branches.
+    A scalar follows the same integration path as a one-element array.
     """
     monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-1.0e-3, -1.0e-3))
     p = make_params()

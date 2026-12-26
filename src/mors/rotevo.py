@@ -64,6 +64,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     # Make sure AgeMin is set
     if AgeMin is None:
         AgeMin = params['AgeMinFit']
+    if Age is not None and Age < AgeMin:
+        raise ValueError(f'Age = {Age} Myr must be at least {AgeMin} Myr to fit the rotation')
 
     # If an instance of the StarEvo class is not input, load it with defaults
     if StarEvo is None:
@@ -152,8 +154,8 @@ def _output_ages(AgeMin, AgeMax, AgesOut):
     if ages.ndim != 1 or not ages.size or ages.dtype.kind not in 'iuf':
         raise ValueError('AgesOut must be a number or a nonempty vector of ages in Myr')
     ages = ages.astype(float, copy=False)
-    if not np.all(np.isfinite(ages)) or ages[0] <= 0 or np.any(np.diff(ages) <= 0):
-        raise ValueError('AgesOut must contain strictly increasing positive finite ages')
+    if not np.all(np.isfinite(ages)) or np.any(np.diff(ages) <= 0):
+        raise ValueError('AgesOut must contain strictly increasing finite ages')
     if ages[-1] < AgeMin:
         raise ValueError('AgesOut must include at least one age at or above AgeMin')
     return ages[-1], ages[ages > AgeMin]
@@ -190,7 +192,7 @@ def EvolveRotation(
     AgeMax : float , optional
         Final age (default = 5 Gyr).
     AgesOut : float or numpy.ndarray , optional
-        Strictly increasing, positive, finite ages in Myr. The last age sets the
+        Strictly increasing, finite ages in Myr. The last age sets the
         end of the calculation. The initial row occurs once. Earlier ages are
         ignored, and at least one age must be at or above AgeMin.
     params : dict , optional
@@ -243,7 +245,9 @@ def EvolveRotation(
     Age = AgeMin
 
     # Starting timestep in Myr
-    dAge = 0.5
+    initial_step = 0.5
+    dAge = initial_step
+    fixed_step = params['TimeIntegrationMethod'] in ('ForwardEuler', 'RungeKutta4')
 
     # Starting rotation rates
     if Omega0 is None:
@@ -261,6 +265,9 @@ def EvolveRotation(
             raise Exception('too many timesteps taken')
         target = AgeMax if AgesOut is None else AgesOut[0]
         dAge, dAgeMax = _dAgeCalc(dAge, Age, AgeMax, AgesOut, params)
+        # Include a final rounding unit in the step instead of taking a separate step.
+        if fixed_step and 0 < dAgeMax - dAge <= np.spacing(target):
+            dAge = dAgeMax
         dAge, dAgeNew, OmegaEnv, OmegaCore = EvolveRotationStep(
             Mstar=Mstar,
             Age=Age,
@@ -271,7 +278,7 @@ def EvolveRotation(
             params=params,
             StarEvo=StarEvo,
         )
-        if not 0 < dAge <= dAgeMax or Age + dAge <= Age:
+        if not dAge <= dAgeMax or Age + dAge <= Age:
             raise ValueError('Rotation step must advance the age without passing the target')
         Age = target if dAge == dAgeMax else Age + dAge
         iAge += 1
@@ -281,7 +288,8 @@ def EvolveRotation(
                 Tracks, Mstar, Age, dAge, OmegaEnv, OmegaCore, params, StarEvo
             )
             _CheckBadData(Tracks)
-        dAge = dAgeNew
+        # An output time shortens only the current fixed step.
+        dAge = initial_step if fixed_step else dAgeNew
 
     # In Tracks, replace Mstar array with simple Mstar float
     Tracks['Mstar'] = Mstar
@@ -293,12 +301,7 @@ def EvolveRotation(
 def _dAgeCalc(dAge, Age, AgeMax, AgesOut, params):
     """Takes information about age in evolutionary calculation, returns age step to use."""
 
-    if AgesOut is None:
-        target = AgeMax
-    elif np.isscalar(AgesOut):
-        target = AgesOut
-    else:
-        target = AgesOut[0]
+    target = AgeMax if AgesOut is None else AgesOut[0]
     remaining = target - Age
     return min(max(dAge, params['dAgeMin']), params['dAgeMax'], remaining), remaining
 
@@ -310,10 +313,6 @@ def _shouldAppend(Age, AgesOut):
     if AgesOut is None:
         return AgesOut, True
 
-    if np.isscalar(AgesOut):
-        return AgesOut, bool(abs(Age / float(AgesOut) - 1.0) < 1.0e-6)
-    if len(AgesOut) > 1 and AgesOut[1] <= AgesOut[0]:
-        raise ValueError('indexMin is not zero: AgesOut must be in ascending order')
     if Age < AgesOut[0]:
         return AgesOut, False
     return AgesOut[1:], True
