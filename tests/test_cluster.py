@@ -412,6 +412,7 @@ def test_boundary_distances_follow_input_mass_order(cluster_mod):
     """Associate each distance with the corresponding star in an unsorted cluster."""
     masses = np.array([0.8, 1.0, 0.6])
     cluster = cluster_mod.Cluster(Mstar=masses, Omega=np.ones(3))
+    assert cluster.aOrbHZ.keys() == fake_aOrbHZ(masses[0]).keys()
     for key, values in cluster.aOrbHZ.items():
         expected = [fake_aOrbHZ(mass)[key] for mass in masses]
         np.testing.assert_array_equal(values, expected)
