@@ -1128,7 +1128,8 @@ def test_extended_flux_uses_the_selected_grid(monkeypatch):
     monkeypatch.setattr(pm.SE, 'Lbol', lambda mass, age: 1.0)
     monkeypatch.setattr(pm.SE, 'Teff', lambda mass, age: 5700.0)
     grid = FakeStarEvo()
-    grid.Lbol = lambda mass, age: 4.0 if age == 5000.0 else 1.0
+    reference_age = parameters.paramsDefault['AgeHZ']
+    grid.Lbol = lambda mass, age: 4.0 if age == reference_age else 1.0
     state = pm.ExtendedQuantities(
         Mstar=1.0, Age=100.0, OmegaEnv=1.0, OmegaCore=1.0, StarEvo=grid
     )
