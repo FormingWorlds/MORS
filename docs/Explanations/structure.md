@@ -6,7 +6,9 @@ A model parameter reference can be found [here](../Reference/parameters.md).
 
 ## Stellar structure
 
-All time-dependent internal stellar properties (radius, luminosity, effective temperature, core and envelope moments of inertia and their rates of change, convective turnover time, core radius and mass) are taken from the pre-computed grids of Spada et al. (2013)[^cite-spada2013]. The grid spans 24 mass bins from $0.1$ to $1.25\,M_\odot$ and is loaded once at startup by `stellarevo.StarEvo`. When a stellar mass falls between two grid points, a bilinear interpolation in mass and log-age is performed transparently by `stellarevo._ValueSingle`.
+MORS reads the stellar radius, luminosity, effective temperature and internal structure from the tracks of Spada et al. (2013)[^cite-spada2013]. The grid has 24 masses from $0.1$ to $1.25\,M_\odot$. See [track quantities](../How-to/track_quantities.md) for the units of each quantity.
+
+At a given mass, MORS interpolates linearly in age between neighbouring rows. For a mass between tracks, it first interpolates in age on each track, then linearly in mass. When `StarEvo.LoadTrack` builds a track at an intermediate mass, it spaces the ages logarithmically. Interpolation between those ages is still linear in age.
 
 The relevant solar calibration values hard-coded in `constants.py` are:
 

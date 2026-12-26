@@ -157,7 +157,7 @@ class StarEvo:
         return Value( Mstar , Age , 'Mcore' , ModelData=self.ModelData )
 
     def Menv(self,Mstar,Age,ModelData=ModelDataDefault):
-        """Takes mass and age, returns envelope mass."""
+        """Return the fraction of the stellar mass in the envelope (dimensionless)."""
         return Value( Mstar , Age , 'Menv' , ModelData=self.ModelData )
 
     def Rcore(self,Mstar,Age,ModelData=ModelDataDefault):
@@ -891,7 +891,7 @@ def Mcore(Mstar,Age,ModelData=ModelDataDefault):
     return Value( Mstar , Age , 'Mcore' , ModelData=ModelData )
 
 def Menv(Mstar,Age,ModelData=ModelDataDefault):
-    """Takes mass and age, returns envelope mass."""
+    """Return the fraction of the stellar mass in the envelope (dimensionless)."""
     return Value( Mstar , Age , 'Menv' , ModelData=ModelData )
 
 def Rcore(Mstar,Age,ModelData=ModelDataDefault):

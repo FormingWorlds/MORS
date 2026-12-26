@@ -29,7 +29,7 @@ mors download all
 | `mors.Icore` | `'Icore'` | g cm² |
 | `mors.Ienv` | `'Ienv'` | g cm² |
 | `mors.Mcore` | `'Mcore'` | M☉ |
-| `mors.Menv` | `'Menv'` | M☉ |
+| `mors.Menv` | `'Menv'` | Fraction of the stellar mass in the envelope (dimensionless) |
 | `mors.Rcore` | `'Rcore'` | R☉ |
 | `mors.tauConv` | `'tauConv'` | days |
 | `mors.dItotaldt` | `'dItotaldt'` | g cm² Myr⁻¹ |
