@@ -172,3 +172,18 @@ Reload with `mors.Load` rather than `pickle.load` directly, as it re-attaches th
 star2 = mors.Load('star.pickle')
 print(star2.Lx(150.0))
 ```
+
+## Save two nearby ages
+
+Request two rows 1 Myr apart. The initial row at 1 Myr also appears in the output.
+
+```python
+import mors
+import numpy as np
+
+star = mors.Star(Mstar=1.0, Omega=1.0, AgesOut=[4999.0, 5000.0])
+np.testing.assert_array_equal(star.AgeTrack, [1.0, 4999.0, 5000.0])
+print(np.diff(star.AgeTrack))  # Myr
+```
+
+[Output ages](../Explanations/rotation.md#output-ages) explains how the solver limits the last step.

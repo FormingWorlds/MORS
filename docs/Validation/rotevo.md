@@ -35,3 +35,29 @@ The case below says why the check exists, what it tests, how we know the right a
 
 - `src/mors/rotevo.py`: `EvolveRotation` and the per-method step functions (forward Euler, Runge-Kutta, Runge-Kutta-Fehlberg, Rosenbrock).
 - [Rotational evolution model](../Explanations/rotation.md) describes the torques and the integration scheme.
+
+## Requested output ages
+
+**Why this check exists.** A small fraction of an old star's age can exceed the time between two requested rows.
+A solver that stops within this fraction can omit a row.
+
+**What it tests.** A solar mass star evolves to 45 and 3000 Myr in separate runs.
+A third run requests 4999 and 5000 Myr together.
+A fourth saves every step up to 10600 Myr.
+
+**How we know the right answer.** Each requested age must appear once, in order.
+When the solver saves every row, each step must equal the difference between adjacent ages.
+
+**Why it matters.** A missing last row can leave the irradiation history too short for a planet calculation.
+
+![Age residuals for five output ages](../assets/validation/mors_rotevo_output_ages.svg#only-light){ width="80%" }
+![Age residuals for five output ages](../assets/validation/mors_rotevo_output_ages_dark.svg#only-dark){ width="80%" }
+
+**How to read the plot.** Each label gives an age in Myr. The labels have equal spacing so the two nearby ages remain distinct.
+A point at zero means that the saved age matches the request. The tolerance is too small to see.
+
+??? info "Test details"
+    - Reference: the requested age and the sum of elapsed steps.
+    - Tolerance: 2 floating-point spacings at each age, with no overshoot.
+    - Test id: `test_spada_output_ages`.
+    - Command: `pytest tests/test_rotevo_integration.py -k spada_output_ages`.

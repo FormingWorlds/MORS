@@ -1153,3 +1153,55 @@ def test_invalid_output_ages_precede_track_load(monkeypatch, ages):
             StarEvo=model,
         )
     assert model.loaded == []
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize(
+    'method',
+    ['ForwardEuler', 'RungeKutta4', 'RungeKuttaFehlberg', 'Rosenbrock', 'RosenbrockFixed'],
+)
+def test_step_to_neighbouring_ages(monkeypatch, method):
+    """The step limit takes precedence over the minimum step for each integrator."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-1.0, -1.0))
+    params = make_params()
+    params.update(TimeIntegrationMethod=method, nStepMax=3)
+    ages = np.array([1.0, 1.000001, 1.000002])
+    track = rotevo.EvolveRotation(
+        Mstar=1.0, Omega0=10.0, AgesOut=ages, params=params, StarEvo=FakeStarEvo()
+    )
+    np.testing.assert_array_equal(track['Age'], ages)
+    np.testing.assert_array_equal(track['dAge'][1:], np.diff(ages))
+    assert np.all(np.diff(track['OmegaEnv']) < 0)
+
+
+@pytest.mark.parametrize('step', [0.0, -0.5, np.nan, np.inf, 1e-30, 2.0])
+def test_bad_step_cannot_pass_output_age(monkeypatch, step):
+    """A stalled or excessive step stops the calculation before a new row is recorded."""
+    calls = []
+
+    def step_once(**kwargs):
+        """Record the start age and return the trial step in Myr."""
+        calls.append(kwargs['Age'])
+        return step, 0.5, 9.0, 9.0
+
+    monkeypatch.setattr(rotevo, 'EvolveRotationStep', step_once)
+    with pytest.raises(ValueError, match='advance'):
+        rotevo.EvolveRotation(Mstar=1.0, Omega0=10.0, AgesOut=2.0, StarEvo=FakeStarEvo())
+    assert calls == [1.0]
+
+
+@pytest.mark.parametrize('start, stop', [(0.0, 2.0), (np.nan, 2.0), (1.0, np.inf), (2.0, 1.0)])
+def test_age_limits_before_track_load(start, stop):
+    """Reject invalid dense integration limits before a model lookup."""
+    model = FakeStarEvo()
+    with pytest.raises(ValueError, match='Age'):
+        rotevo.EvolveRotation(Mstar=1.0, Omega0=10.0, AgeMin=start, AgeMax=stop, StarEvo=model)
+    assert model.loaded == []
+
+
+def test_output_at_initial_age_only():
+    """A scalar request at the initial age has no elapsed step or change in rotation."""
+    track = rotevo.EvolveRotation(Mstar=1.0, Omega0=10.0, AgesOut=1.0, StarEvo=FakeStarEvo())
+    np.testing.assert_array_equal(track['Age'], [1.0])
+    np.testing.assert_array_equal(track['dAge'], [0.0])
+    np.testing.assert_array_equal(track['OmegaEnv'], [10.0])

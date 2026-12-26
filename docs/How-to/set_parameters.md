@@ -107,8 +107,10 @@ star = mors.Star(Mstar=1.0, Omega=10.0, AgesOut=ages)
 
 !!! info "How `AgesOut` affects the simulation"
     - The simulation runs from 1 Myr and ends at the **last age** in `AgesOut`.
-    - Ages below 1 Myr are silently dropped.
-    - `AgesOut` must be in **ascending** order.
+    - The initial row occurs once, even if you request 1 Myr.
+    - Use finite, positive ages in strictly increasing order. Include at least one age of 1 Myr or more. MORS skips earlier ages.
+    - Each `dAge` gives the last integration step in Myr. For the interval between saved rows, use `np.diff(star.AgeTrack)`.
+    - See [Output ages](../Explanations/rotation.md#output-ages) for the step limit.
     - Interpolating functions like `star.Lx(Age=...)` can return inaccurate results if the saved grid is too sparse for the ages you query.
 
 ---

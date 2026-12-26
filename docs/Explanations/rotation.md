@@ -157,3 +157,17 @@ When the user specifies a known surface rotation rate at a known age (rather tha
 [^cite-johnstone2019]: C. P. Johnstone, M. L. Khodachenko, T. Lüftinger, K. G. Kislyakova, H. Lammer, M. Güdel, *[Extreme hydrodynamic losses of Earth-like atmospheres in the habitable zones of very active stars](https://doi.org/10.1051/0004-6361/201935279)*, Astronomy & Astrophysics, 624, L10, 2019. [SciX](https://scixplorer.org/abs/2019A%26A...624L..10J/abstract).
 
 [^cite-moraux2013]: E. Moraux, S. Artemenko, J. Bouvier, J. Irwin, M. Ibrahimov, T. Magakian, K. Grankin, E. Nikogossian, C. Cardoso, S. Hodgkin, S. Aigrain, T. A. Movsessian, *[The Monitor Project: stellar rotation at 13 Myr. I. A photometric monitoring survey of the young open cluster h Persei](https://doi.org/10.1051/0004-6361/201321508)*, Astronomy & Astrophysics, 560, A13, 2013. [SciX](https://scixplorer.org/abs/2013A%26A...560A..13M/abstract).
+
+## Output ages
+
+How does the rotation solver reach two output ages that are closer together than its minimum time step?
+The solver limits each step to the time left before the next requested age.
+This limit takes precedence over the minimum step.
+The star starts with an initial row at zero elapsed time.
+
+A saved row can follow several steps.
+For example, the difference between 2 rows at 10 and 60 Myr is 50 Myr, even if the last step takes less than 1 Myr.
+Use the age difference to measure the interval between rows.
+Use `dAge` to inspect the final step.
+
+**Where this is checked.** [Requested output ages](../Validation/rotevo.md#requested-output-ages) compares the saved ages with the requests.

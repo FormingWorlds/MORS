@@ -9,7 +9,6 @@ import math
 
 import numpy as np
 
-import mors.miscellaneous as misc
 import mors.parameters as params
 import mors.physicalmodel as phys
 import mors.stellarevo as SE
@@ -140,7 +139,37 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
 
     return Omega0
 
-def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=None,AgeMax=None,AgesOut=None,params=params.paramsDefault,StarEvo=None):
+def _output_ages(AgeMin, AgeMax, AgesOut):
+    """Return the stop age and the requested ages after the initial row, in Myr."""
+    if not np.isfinite(AgeMin) or AgeMin <= 0:
+        raise ValueError('AgeMin must be finite and positive')
+    if AgesOut is None:
+        if not np.isfinite(AgeMax) or AgeMax < AgeMin:
+            raise ValueError('AgeMax must be finite and at least AgeMin')
+        return AgeMax, None
+
+    ages = np.atleast_1d(AgesOut)
+    if ages.ndim != 1 or not ages.size or ages.dtype.kind not in 'iuf':
+        raise ValueError('AgesOut must be a number or a nonempty vector of ages in Myr')
+    ages = ages.astype(float, copy=False)
+    if not np.all(np.isfinite(ages)) or ages[0] <= 0 or np.any(np.diff(ages) <= 0):
+        raise ValueError('AgesOut must contain strictly increasing positive finite ages')
+    if ages[-1] < AgeMin:
+        raise ValueError('AgesOut must include at least one age at or above AgeMin')
+    return ages[-1], ages[ages > AgeMin]
+
+
+def EvolveRotation(
+    Mstar=None,
+    Omega0=None,
+    OmegaEnv0=None,
+    OmegaCore0=None,
+    AgeMin=None,
+    AgeMax=None,
+    AgesOut=None,
+    params=params.paramsDefault,
+    StarEvo=None,
+):
     """Takes stellar mass and rotation rate, evolves rotation.
 
     This is the main function for rotational evolution calculations. It will take some basic stellar parameters and
@@ -161,7 +190,9 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
     AgeMax : float , optional
         Final age (default = 5 Gyr).
     AgesOut : float or numpy.ndarray , optional
-        Ages to output data for in Myr.
+        Strictly increasing, positive, finite ages in Myr. The last age sets the
+        end of the calculation. The initial row occurs once. Earlier ages are
+        ignored, and at least one age must be at or above AgeMin.
     params : dict , optional
         Parameters to determine behavior of code (default given in parameters.py).
     StarEvo : mors.stellarevo.StarEvo
@@ -170,21 +201,25 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
     Returns
     ----------
     Tracks : dict
-        Dictionary with evolutionary tracks and related information.
-
+        The initial row has dAge = 0. Each later dAge is the last accepted
+        integration step in Myr, even when the output skips intermediate steps.
     """
 
     # Make sure stellar mass is set
     if Mstar is None:
-        raise Exception("argument Mstar must be set in call to function")
+        raise Exception('argument Mstar must be set in call to function')
 
     # Make sure initial rotation is set correctly
     if Omega0 is None:
-        if ( ( OmegaEnv0 is None ) or ( OmegaCore0 is None ) ):
-            raise Exception("if Omega0 is not set then both OmegaEnv0 and OmegaCore0 must be set in call to function")
+        if (OmegaEnv0 is None) or (OmegaCore0 is None):
+            raise Exception(
+                'if Omega0 is not set then both OmegaEnv0 and OmegaCore0 must be set in call to function'
+            )
     else:
-        if not ( ( OmegaEnv0 is None ) and ( OmegaCore0 is None ) ):
-            raise Exception("if Omega0 is set then neither OmegaEnv0 nor OmegaCore0 can be set in call to function")
+        if not ((OmegaEnv0 is None) and (OmegaCore0 is None)):
+            raise Exception(
+                'if Omega0 is set then neither OmegaEnv0 nor OmegaCore0 can be set in call to function'
+            )
 
     # Make sure AgeMin is set
     if AgeMin is None:
@@ -194,18 +229,7 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
     if AgeMax is None:
         AgeMax = params['AgeMaxDefault']
 
-    # Make editable and np array form of AgesOut and use this from now on
-    if AgesOut is not None:
-        if isinstance(AgesOut,(float,int)):
-            AgesOut2 = np.array([AgesOut])
-        else:
-            AgesOut2 = copy.deepcopy(AgesOut)
-    else:
-        AgesOut2 = None
-
-    # If AgesOut has been set, use the final age from that as ending age
-    if AgesOut2 is not None:
-        AgeMax = AgesOut2[-1]
+    AgeMax, AgesOut = _output_ages(AgeMin, AgeMax, AgesOut)
 
     # If an instance of the StarEvo class is not input, load it with defaults
     if StarEvo is None:
@@ -221,10 +245,6 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
     # Starting timestep in Myr
     dAge = 0.5
 
-    # If AgesOut was set, make sure no ages are below AgeMin
-    if AgesOut2 is not None:
-        AgesOut2 = np.delete( AgesOut2 , np.where(AgesOut2<AgeMin) )
-
     # Starting rotation rates
     if Omega0 is None:
         OmegaEnv = OmegaEnv0
@@ -234,40 +254,34 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
         OmegaCore = Omega0
 
     # Make dictionary for holding tracks and add initial values
-    Tracks = _CreateTracks(Mstar,Age,dAge,OmegaEnv,OmegaCore,params,StarEvo)
+    Tracks = _CreateTracks(Mstar, Age, 0.0, OmegaEnv, OmegaCore, params, StarEvo)
 
-    # Start looping, end only when end time is reached (additional 0.999 factor to stop code getting stuck)
-    while ( Age < 0.999*AgeMax ):
-
-        # Make sure timestep is not too long
-        dAge , dAgeMax = _dAgeCalc(dAge,Age,AgeMax,AgesOut2,params)
-
-        # Do timestep
-        dAge , dAgeNew , OmegaEnv , OmegaCore = EvolveRotationStep( Mstar=Mstar , Age=Age ,
-                                                                OmegaEnv=OmegaEnv , OmegaCore=OmegaCore ,
-                                                                dAgeMax=dAgeMax , dAge=dAge ,
-                                                                params=params , StarEvo=StarEvo )
-
-        # Update time
+    while Age < AgeMax:
+        if iAge >= params['nStepMax']:
+            raise Exception('too many timesteps taken')
+        target = AgeMax if AgesOut is None else AgesOut[0]
+        dAge, dAgeMax = _dAgeCalc(dAge, Age, AgeMax, AgesOut, params)
+        dAge, dAgeNew, OmegaEnv, OmegaCore = EvolveRotationStep(
+            Mstar=Mstar,
+            Age=Age,
+            OmegaEnv=OmegaEnv,
+            OmegaCore=OmegaCore,
+            dAgeMax=dAgeMax,
+            dAge=dAge,
+            params=params,
+            StarEvo=StarEvo,
+        )
+        if not 0 < dAge <= dAgeMax or Age + dAge <= Age:
+            raise ValueError('Rotation step must advance the age without passing the target')
+        Age = target if dAge == dAgeMax else Age + dAge
         iAge += 1
-        Age += dAge
-
-        # Work out if should add this age to output
-        AgesOut2 , shouldAppend = _shouldAppend(Age,AgesOut2)
-
-        # Add current state to tracks if should output
+        AgesOut, shouldAppend = _shouldAppend(Age, AgesOut)
         if shouldAppend:
-            Tracks = _AppendTracks(Tracks,Mstar,Age,dAge,OmegaEnv,OmegaCore,params,StarEvo)
-
-        # Check for bad data
-        _CheckBadData(Tracks)
-
-        # Get new age step
+            Tracks = _AppendTracks(
+                Tracks, Mstar, Age, dAge, OmegaEnv, OmegaCore, params, StarEvo
+            )
+            _CheckBadData(Tracks)
         dAge = dAgeNew
-
-        # Determine if too many steps taken
-        if ( iAge >= params['nStepMax'] ):
-            raise Exception("too many timesteps taken")
 
     # In Tracks, replace Mstar array with simple Mstar float
     Tracks['Mstar'] = Mstar
@@ -275,78 +289,35 @@ def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=
 
     return Tracks
 
-def _dAgeCalc(dAge,Age,AgeMax,AgesOut,params):
+
+def _dAgeCalc(dAge, Age, AgeMax, AgesOut, params):
     """Takes information about age in evolutionary calculation, returns age step to use."""
 
-    # Get maximum timestep in Myr
-    dAgeMax = AgeMax - Age
+    if AgesOut is None:
+        target = AgeMax
+    elif np.isscalar(AgesOut):
+        target = AgesOut
+    else:
+        target = AgesOut[0]
+    remaining = target - Age
+    return min(max(dAge, params['dAgeMin']), params['dAgeMax'], remaining), remaining
 
-    # If AgesOut has been set, work out maximum from that
-    if AgesOut is not None:
 
-        # If AgesOut is just a number (float or int) then it is easy
-        if isinstance(AgesOut,(float,int)):
-
-            # Get new maximum age
-            dAgeMax = AgesOut - Age
-
-        else:
-
-            # Get index of next age in AgesOut after current Age
-            index = misc._getIndexGT(AgesOut,Age)
-
-            # Get new maximum age
-            dAgeMax = AgesOut[index] - Age
-
-    # Make sure timestep is not too long
-    dAge = min( dAge , dAgeMax )
-
-    # Make sure dAge is within range in parameter file
-    dAge = max( dAge , params['dAgeMin'] )
-    dAge = min( dAge , params['dAgeMax'] )
-
-    return dAge , dAgeMax
-
-def _shouldAppend(Age,AgesOut):
+def _shouldAppend(Age, AgesOut):
     """Takes information about age in evolutionary calculation, returns if age should be output."""
 
     # If AgesOut is not set, then should always output
     if AgesOut is None:
-        return AgesOut , True
+        return AgesOut, True
 
-    # If AgesOut is set, work out if this is one of the output ages
-    if AgesOut is not None:
+    if np.isscalar(AgesOut):
+        return AgesOut, bool(abs(Age / float(AgesOut) - 1.0) < 1.0e-6)
+    if len(AgesOut) > 1 and AgesOut[1] <= AgesOut[0]:
+        raise ValueError('indexMin is not zero: AgesOut must be in ascending order')
+    if Age < AgesOut[0]:
+        return AgesOut, False
+    return AgesOut[1:], True
 
-        # If AgesOut is just a number (float or int) then it is easy
-        if isinstance(AgesOut,(float,int)):
-
-            # Check if close enough to AgesOut to output. The relative distance
-            # abs(Age/AgesOut - 1) is compared to the tolerance, so only ages
-            # within 1e-6 of AgesOut are emitted, not every age up to AgesOut.
-            if ( abs(Age/float(AgesOut) - 1.0) < 1.0e-6 ):
-                return AgesOut , True
-            else:
-                return AgesOut , False
-
-        else:
-
-            # Get smallest distance between age in AgesOut and current Age
-            indexMin = np.argmin( np.abs(AgesOut-Age) )
-            deltaAgeMin = np.min( np.abs(AgesOut-Age) )
-
-            # Since we are removing this output age each time, indexMin should always be zero
-            if not indexMin == 0:
-                raise Exception("indexMin is not zero, probably because the input AgesOut is not in ascending order")
-
-            # If age is close enough to element in AgesOut then remove this element and return True
-            if deltaAgeMin < 1.0e-3:
-                AgesOut = np.delete(AgesOut,indexMin)
-                return AgesOut , True
-
-            else:
-                return AgesOut , False
-
-    return AgesOut , False
 
 def EvolveRotationStep(Mstar=None,Age=None,OmegaEnv=None,OmegaCore=None,dAgeMax=None,dAge=None,params=params.paramsDefault,StarEvo=None):
     """Evolves rotation by a single step.
@@ -798,7 +769,7 @@ def _AppendTracks(Tracks,Mstar,Age,dAge,OmegaEnv,OmegaCore,params,StarEvo,StarSt
 
     # Basic quantities that are always included
     Tracks['Age'] = np.append( Tracks['Age'] , Age )
-    Tracks['dAge'] = np.append( Tracks['dAge'] , 0.0 )
+    Tracks['dAge'] = np.append(Tracks['dAge'], dAge)
     Tracks['OmegaEnv'] = np.append( Tracks['OmegaEnv'] , OmegaEnv )
     Tracks['OmegaCore'] = np.append( Tracks['OmegaCore'] , OmegaCore )
 
