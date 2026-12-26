@@ -1097,3 +1097,59 @@ def test_getindexgt_returns_first_greater():
     arr = np.array([1.0, 5.0, 10.0])
     assert misc._getIndexGT(arr, 3.0) == 1
     assert misc._getIndexGT(arr, 0.0) == 0
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('request_age', [1.5005, np.array([1.0, 1.5, 1.500001, 1.5005])])
+def test_requested_ages_include_short_final_steps(monkeypatch, request_age):
+    """Each requested age occurs once, even within a minimum step of its neighbour."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-2.0, -2.0))
+    params = make_params()
+    params.update(TimeIntegrationMethod='ForwardEuler', nStepMax=1000)
+    expected = np.unique(np.append(1.0, request_age))
+    track = rotevo.EvolveRotation(
+        Mstar=1.0,
+        Omega0=10.0,
+        AgeMin=1.0,
+        AgesOut=request_age,
+        params=params,
+        StarEvo=FakeStarEvo(),
+    )
+    np.testing.assert_array_equal(track['Age'], expected)
+    assert_allclose(track['OmegaEnv'], 10.0 - 2.0 * (expected - 1.0), rtol=1e-12)
+    assert np.all(np.diff(track['OmegaEnv']) < 0)
+
+
+@pytest.mark.physics_invariant
+def test_dense_ages_record_accepted_steps(monkeypatch):
+    """Only the initial row has zero elapsed time, even at a shortened last step."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-1.0, -1.0))
+    params = make_params()
+    params['TimeIntegrationMethod'] = 'ForwardEuler'
+    track = rotevo.EvolveRotation(
+        Mstar=1.0, Omega0=10.0, AgeMin=1.0, AgeMax=2.25, params=params, StarEvo=FakeStarEvo()
+    )
+    assert_allclose(track['Age'], [1.0, 1.5, 2.0, 2.25], rtol=0, atol=0)
+    assert_allclose(track['dAge'], [0.0, 0.5, 0.5, 0.25], rtol=0, atol=0)
+    assert np.all(np.diff(track['OmegaEnv']) < 0)
+
+
+@pytest.mark.parametrize(
+    'ages', [[], [0.5], [2, 2], [3, 2], [np.nan], [np.inf], [[2.0]], [True]]
+)
+def test_invalid_output_ages_precede_track_load(monkeypatch, ages):
+    """Reject ambiguous output ages before a stellar model is loaded."""
+    monkeypatch.setattr(rotevo.phys, 'dOmegadt', const_rate(-1.0, -1.0))
+    model = FakeStarEvo()
+    params = make_params()
+    params.update(TimeIntegrationMethod='ForwardEuler', nStepMax=3)
+    with pytest.raises(ValueError, match='AgesOut'):
+        rotevo.EvolveRotation(
+            Mstar=1.0,
+            Omega0=10.0,
+            AgeMin=1.0,
+            AgesOut=np.array(ages),
+            params=params,
+            StarEvo=model,
+        )
+    assert model.loaded == []
