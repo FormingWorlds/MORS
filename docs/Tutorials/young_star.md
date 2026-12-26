@@ -182,3 +182,24 @@ After 41 Myr the star changes by less than 50 K and less than 0.1 in $\log_{10} 
 - Use a metal-poor star with `mors.LoadPhoenixGrid(FeH=-1.0)`. [Calculate the spectrum of a star](../How-to/stellar_spectrum.md) lists the other choices.
 
 **Where this is checked.** [Light of a star at any age](../Validation/photosphere.md) compares these spectra with tracks and with observed stars.
+
+## Measure a short exposure
+
+Calculate the X-ray energy between 2 samples of the stellar track.
+The first half of the interval and the second half must add to the total.
+
+```python
+import mors
+import numpy as np
+
+star = mors.Star(Mstar=1.0, Omega=1.0, AgesOut=10.0)
+t0, t1 = star.AgeTrack[:2]  # Myr
+mid = (t0 + t1) / 2
+energy = star.IntegrateEmission
+total = energy(t0, t1, Band='Xray')
+parts = energy(t0, mid, Band='Xray') + energy(mid, t1, Band='Xray')
+np.testing.assert_allclose(parts, total, rtol=1e-12)
+print(total)  # erg
+```
+
+[Energy between samples](../Explanations/activity.md#energy-between-samples) explains the interpolation.
