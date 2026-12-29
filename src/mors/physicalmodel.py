@@ -361,7 +361,7 @@ def QuantitiesUnits(StarState=None):
     StarStateUnits['dItotaldt'] = 'g cm^2 s^-1'
     StarStateUnits['dIenvdt'] = 'g cm^2 s^-1'
     StarStateUnits['dIcoredt'] = 'g cm^2 s^-1'
-    StarStateUnits['Rcore'] = 'Rsun'
+    StarStateUnits['Rcore'] = 'cm'
     StarStateUnits['dMcoredt'] = 'g s^-1'
     StarStateUnits['Mdot'] = 'g s^-1'
     StarStateUnits['Bdip'] = 'G'
@@ -572,13 +572,21 @@ def Lx(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,params=params.para
     return LxuvDict['Lx']
 
 def _Xray(StarState,params=params.paramsDefault):
-    """Takes star state, returns Lx in erg s^-1, Fx in erg s^-1 cm^-1, and Rx."""
+    """Takes star state, returns Lx in erg s^-1, Fx in erg s^-1 cm^-2, and Rx.
 
-    # Get Rx depending on Ro and regime
-    if ( StarState['Ro'] < params['RoSatXray'] ):
-        Rx = params['C1Xray'] * StarState['Ro']**params['beta1Xray']
-    else:
-        Rx = params['C2Xray'] * StarState['Ro']**params['beta2Xray']
+    Rx = Lx / Lbol is a power law of the Rossby number Ro on each side of the saturation
+    threshold (Johnstone et al. 2021). Both branches start from the ratio RxSatXray at
+    Ro = RoSatXray, so they meet there for every choice of the parameters.
+    """
+
+    # Get the saturation point and the exponent of the regime
+    RoSat , RxSat = params['RoSatXray'] , params['RxSatXray']
+    beta = params['beta1Xray'] if StarState['Ro'] < RoSat else params['beta2Xray']
+    if not ( 0.0 < RoSat < np.inf and 0.0 < RxSat < np.inf and np.isfinite(beta) ):
+        raise ValueError('RoSatXray and RxSatXray must be positive and finite, beta1Xray and beta2Xray finite')
+
+    # Get Rx from the power law through the saturation point
+    Rx = RxSat / RoSat**beta * StarState['Ro']**beta
 
     # Get Lx from that
     Lx = StarState['Lbol'] * Rx
@@ -984,12 +992,15 @@ def _Mdot(StarState,params=params.paramsDefault):
 
     # Multiply Mdot by additional mutliplicative factor for rapid rotators if desired
     if params['BreakupMdotIncrease']:
-        MdotWind *= MdotFactor(StarState['Mstar'],StarState['Rstar'],StarState['OmegaEnv'])
+        MdotWind *= MdotFactor(StarState['Mstar'],StarState['Rstar'],StarState['OmegaEnv'],params=params)
 
     return MdotWind
 
 def MdotFactor(Mstar,Rstar,OmegaSurface,params=params.paramsDefault):
     """Takes stellar mass, radius, and rotation rate, returns factor to increase wind mass loss rate."""
+
+    if not params['fracBreakThreshold'] > 0.0:
+        raise ValueError('fracBreakThreshold must be positive')
 
     # Initially assume factor is unity
     factor = 1.0

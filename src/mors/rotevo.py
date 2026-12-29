@@ -39,7 +39,7 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     Omega : float
         Rotation rate in OmegaSun (=2.67e-6 rad/s).
     AgeMin : float , optional
-        Starting age (default = 1 Myr).
+        Starting age in Myr, not after Age (default = AgeMinFit in the parameters).
     params : dict , optional
         Parameters to determine behavior of code (default given in parameters.py).
     StarEvo : mors.stellarevo.StarEvo
@@ -65,6 +65,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     # Make sure AgeMin is set
     if AgeMin is None:
         AgeMin = params['AgeMinFit']
+    if Age is not None and Age < AgeMin:
+        raise ValueError(f'Age = {Age} Myr must be at least {AgeMin} Myr to fit the rotation')
 
     # If an instance of the StarEvo class is not input, load it with defaults
     if StarEvo is None:
@@ -83,11 +85,11 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     Omega0Max = params['Omega0FitMax']
 
     # Get minimum rotation rate at Age corresponding to Omega0Min
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Min,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
+    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Min,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
     OmegaMin = Tracks['OmegaEnv'][-1]
 
     # Get maximum rotation rate at Age corresponding to Omega0Max
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Max,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
+    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Max,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
     OmegaMax = Tracks['OmegaEnv'][-1]
 
     # Check that Omega is between OmegaMin and OmegaMax
@@ -108,7 +110,7 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
         Omega0Mid = 0.5 * ( Omega0Min + Omega0Max )
 
         # Get rotation at mid spot
-        Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Mid,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
+        Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Mid,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
         OmegaMid = Tracks['OmegaEnv'][-1]
 
         # Check if OmegaMid is close enough to the desired answer
