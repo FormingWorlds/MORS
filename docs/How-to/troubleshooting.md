@@ -247,18 +247,30 @@ star = mors.Star(Mstar=1.0, percentile='fast')   # 95th percentile
 
 ## Rotation fitting errors
 
-These errors are raised by `rotevo.FitRotation` when MORS tries to find the initial rotation rate that produces a given rotation at a given age.
-For a rate that is too low or too high, the message also gives the slowest and the fastest rate at that age that MORS can fit.
+`Star` raises these errors when MORS looks for the initial rotation rate that gives a set rotation at a set age.
+For a rate that is too low or too high, the message also gives the slowest and the fastest rate that MORS can fit at that age. A direct call of `rotevo.FitRotation` returns -1 (too low), -2 (too high) or -3 (no fit found) instead of these 3 messages.
 
 ### `input rotation rate too low for given mass and age`
 
-**Cause:** The requested rotation rate at the given age is lower than what the slowest possible initial rotator (Ω₀ = 0.1 Ωsun) would produce. The star would need to have started rotating slower than any physically supported initial rate.
+**Cause:** The requested rotation rate at the given age is lower than what the slowest possible initial rotator (`params['Omega0FitMin']`, 0.1 Ωsun by default) would produce. The star would need to have started rotating slower than any physically supported initial rate.
 
 ---
 
 ### `input rotation rate too high for given mass and age`
 
-**Cause:** The requested rotation rate at the given age is higher than what the fastest possible initial rotator (Ω₀ = 50 Ωsun) would produce.
+**Cause:** The requested rotation rate at the given age is higher than what the fastest possible initial rotator (`params['Omega0FitMax']`, 50 Ωsun by default) would produce.
+
+---
+
+### `Age = ... Myr must be at least ... Myr to fit the rotation`
+
+**Cause:** The age of the known rotation is before the start of the evolution, which is 1 Myr for a `Star`.
+
+---
+
+### `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive`
+
+**Cause:** An age or the rotation rate is not a number or infinite, for example a rotation period that is NaN in a table of stars.
 
 ---
 
@@ -274,6 +286,21 @@ import mors.parameters as params
 
 my_params = params.NewParams(toleranceFit=1e-4, nStepMaxFit=5000)
 star = mors.Star(Mstar=1.0, Age=100.0, Omega=10.0, params=my_params)
+```
+
+---
+
+## Parameter errors
+
+### `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray`
+
+**Cause:** The parameter dictionary holds a value for one of these 2 coefficients of the X-ray law. MORS computes both from the saturation point and the 2 exponents. It ignores the values of the default law, which a saved dictionary can hold.
+
+**Fix:** Delete both keys, and set `RoSatXray`, `RxSatXray`, `beta1Xray` or `beta2Xray`:
+
+```python
+for name in ('C1Xray', 'C2Xray'):
+    my_params.pop(name, None)
 ```
 
 ---

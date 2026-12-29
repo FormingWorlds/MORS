@@ -571,6 +571,9 @@ def Lx(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,params=params.para
 
     return LxuvDict['Lx']
 
+# The coefficients of the default X-ray law, which a saved parameter dictionary can hold
+_CXrayDefault = { 'C1Xray': 5.135e-4 / 0.0605**-0.135 , 'C2Xray': 5.135e-4 / 0.0605**-1.889 }
+
 def _Xray(StarState,params=params.paramsDefault):
     """Takes star state, returns Lx in erg s^-1, Fx in erg s^-1 cm^-2, and Rx.
 
@@ -580,11 +583,13 @@ def _Xray(StarState,params=params.paramsDefault):
     """
 
     # Make sure the parameters describe such a law
-    RoSat , RxSat , beta1 , beta2 = ( params[name] for name in ('RoSatXray','RxSatXray','beta1Xray','beta2Xray') )
+    RoSat , RxSat = params['RoSatXray'] , params['RxSatXray']
+    beta1 , beta2 = params['beta1Xray'] , params['beta2Xray']
     if not ( 0.0 < RoSat < np.inf and 0.0 < RxSat < 1.0 and np.isfinite(beta1) and np.isfinite(beta2) ):
         raise ValueError('need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite')
-    if 'C1Xray' in params or 'C2Xray' in params:
-        raise ValueError('C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray: set these')
+    if not all( abs(params.get(name,C)/C-1.0) < 1.0e-12 for name , C in _CXrayDefault.items() ):
+        raise ValueError('C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray: '
+                         'set these and delete C1Xray and C2Xray from the parameters')
 
     # Get Rx from the power law through the saturation point
     beta = beta1 if StarState['Ro'] < RoSat else beta2

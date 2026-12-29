@@ -20,8 +20,10 @@ AgeMinDefault = 1.0       # when to start evolution (Myr)
 AgeMaxDefault = 5000.0    # when to end evolution (Myr)
 
 def _FitRange(Mstar,Age,AgeMin,params,StarEvo):
-    """Returns the rates (OmegaSun) at Age (Myr) of stars that start at AgeMin with Omega0FitMin and Omega0FitMax."""
-    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
+    """Returns the rates (OmegaSun) at Age (Myr) of 2 stars that start at AgeMin (Myr) with
+    the rates Omega0FitMin and Omega0FitMax."""
+    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,
+                            params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
              for limit in ('Omega0FitMin','Omega0FitMax') ]
 
 def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsDefault,StarEvo=None):
@@ -68,6 +70,10 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     if Omega is None:
         raise Exception("argument Omega must be set in call to function")
 
+    # Make sure age is set
+    if Age is None:
+        raise Exception("argument Age must be set in call to function")
+
     # Make sure AgeMin is set
     if AgeMin is None:
         AgeMin = params['AgeMinFit']
@@ -83,9 +89,11 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
 
     #---------------------------------------------------------------------
 
-    # The evolution returns its start for an age that is not a number
-    if not 0.0 < AgeMin < np.inf or ( Age is not None and not np.isfinite(Age) ):
-        raise ValueError('Age and AgeMin must be finite, and AgeMin positive')
+    # The fit would find a start rate also for an age or a rate that is not a number
+    if not ( 0.0 < AgeMin < np.inf and np.isfinite(Age) and np.isfinite(Omega) ):
+        raise ValueError(f'Age = {Age}, AgeMin = {AgeMin} and Omega = {Omega} must be finite, and AgeMin positive')
+    if not 0.0 < params['Omega0FitMin'] < params['Omega0FitMax'] < np.inf:
+        raise ValueError('Omega0FitMin and Omega0FitMax must be positive, finite and in this order')
 
     # First thing to be checked is if the model can actually fit this rotation rate at this age since
     # we have defined minimum and maximum initial rotation rates in the parameters, given by
