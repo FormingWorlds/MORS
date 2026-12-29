@@ -518,29 +518,36 @@ def test_star_from_age_rejects_unreachable_rotation():
 
 
 @pytest.mark.physics_invariant
-def test_star_from_age_names_the_rates_it_can_have():
-    """The message on a rate out of range names the slowest and the fastest rate at that age.
+@pytest.mark.parametrize('age', [100.0, 4567.0], ids=['young', 'solar-age'])
+def test_star_from_age_names_the_rates_it_can_have(age):
+    """The message on a rate out of range names a slowest and a fastest rate that both work.
 
-    A star of 1 solar mass on the Spada track can have 0.344 to 42.05 solar rates at 100 Myr. A
-    rate just inside each limit gives a star, so the message is a usable answer.
+    On the Spada track, the start rates of 0.1 to 50 solar rates of the rotation fit give a star
+    of 1 solar mass 0.3439 to 42.05 solar rates at 100 Myr. The start age of a direct fit,
+    ``AgeMinFit``, does not change the star, which starts at 1 Myr.
     """
     mors.DownloadEvolutionTracks('Spada')
-    for omega in (0.2, 50.0):
-        with pytest.raises(Exception, match='too (low|high)') as error:
-            mors.Star(Mstar=1.0, Age=100.0, Omega=omega)
-        limits = re.search(r'about ([0-9.]+) to ([0-9.]+) OmegaSun', str(error.value))
-        assert_allclose([float(rate) for rate in limits.groups()], [0.344, 42.05], rtol=2e-3)
-    for omega in (0.35, 41.9):
-        star = mors.Star(Mstar=1.0, Age=100.0, Omega=omega, AgesOut=100.0)
-        assert star.Tracks['OmegaEnv'][-1] > 0.0
+    params = mors.NewParams(AgeMinFit=50.0)
+    limits = {}
+    for word, omega in (('low', 0.2), ('high', 50.0)):
+        with pytest.raises(Exception, match=f'too {word}') as error:
+            mors.Star(Mstar=1.0, Age=age, Omega=omega, params=params)
+        limits[word] = re.search(r'0.1 to 50 .* give ([0-9.]+) to ([0-9.]+)', str(error.value))
+    slowest, fastest = (float(rate) for rate in limits['low'].groups())
+    assert limits['high'].groups() == limits['low'].groups()
+    if age < 1000.0:
+        assert_allclose([slowest, fastest], [0.3439, 42.05], rtol=2e-3)
+    for omega in (slowest, fastest):
+        star = mors.Star(Mstar=1.0, Age=age, Omega=omega, AgesOut=age, params=params)
+        assert_allclose(star.Tracks['OmegaEnv'][-1], omega, rtol=2e-2)
 
 
 @pytest.mark.physics_invariant
 def test_rotation_fit_gives_the_rate_at_its_start_age():
-    """A fit that starts at 10 Myr on the real track gives the rate at 10 Myr.
+    """A fit that starts at 10 Myr on the real track gives the start rate of that evolution.
 
-    The evolution from that rate and age meets the measured rate again. The rate at 1 Myr is
-    lower, because the star contracts from 1 to 10 Myr and turns faster.
+    A star that starts at 10 Myr is free of its disk, so it needs another rate there than a star
+    that turns with its disk after a start at 1 Myr.
     """
     mors.DownloadEvolutionTracks('Spada')
     model = mors.StarEvo()

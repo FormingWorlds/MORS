@@ -887,7 +887,11 @@ def test_fitrotation_starts_at_the_requested_age(age_min, omega):
 
 
 def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
-    """Without ``AgeMin`` the fit starts at ``AgeMinFit``, and a start after the age stops."""
+    """Without ``AgeMin`` the fit starts at ``AgeMinFit``.
+
+    A start after the measurement, and an age that is negative or no number, stop with a
+    message, because the evolution would return the measured rate unchanged.
+    """
     monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
     star = {'Mstar': 1.0, 'Age': 1000.0, 'Omega': 5.0, 'StarEvo': FakeStarEvo()}
     params = parameters.NewParams(AgeMinFit=500.0)
@@ -896,6 +900,23 @@ def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
     for age_min in (1000.1, np.inf):
         with pytest.raises(ValueError, match='must be at least'):
             rotevo.FitRotation(**star, AgeMin=age_min)
+    for ages in ({'AgeMin': np.nan}, {'AgeMin': -1.0}, {'Age': np.nan}):
+        with pytest.raises(ValueError, match='finite'):
+            rotevo.FitRotation(**star | ages)
+
+
+@pytest.mark.physics_invariant
+def test_fitrotation_judges_the_range_from_the_requested_age(monkeypatch):
+    """The slowest and the fastest rate that a star can have belong to the start at ``AgeMin``.
+
+    From 500 to 1000 Myr the start rates of 0.1 to 50 fall to 0.061 to 30.3 solar rates. From
+    1 Myr on they fall to 0.037 to 18.4, so a range for that start gives other answers.
+    """
+    monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
+    star = {'Mstar': 1.0, 'Age': 1000.0, 'AgeMin': 500.0, 'StarEvo': FakeStarEvo()}
+    assert rotevo.FitRotation(**star, Omega=0.05) == -1
+    assert rotevo.FitRotation(**star, Omega=31.0) == -2
+    assert_allclose(rotevo.FitRotation(**star, Omega=25.0), 25.0 * np.exp(0.5), rtol=3e-5)
 
 
 def test_fitrotation_converges_on_bracket_collapse(monkeypatch):
