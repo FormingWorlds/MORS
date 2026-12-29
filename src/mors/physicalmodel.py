@@ -571,7 +571,7 @@ def Lx(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,params=params.para
 
     return LxuvDict['Lx']
 
-# The coefficients of the default X-ray law, which a saved parameter dictionary can hold
+# C1Xray and C2Xray as saved parameter dictionaries hold them; keep them if a default changes
 _CXrayDefault = { 'C1Xray': 5.135e-4 / 0.0605**-0.135 , 'C2Xray': 5.135e-4 / 0.0605**-1.889 }
 
 def _Xray(StarState,params=params.paramsDefault):

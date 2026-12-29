@@ -7,7 +7,6 @@ from __future__ import annotations
 import copy
 import logging
 import pickle
-from decimal import ROUND_CEILING, ROUND_FLOOR, Context
 
 import numpy as np
 
@@ -137,13 +136,10 @@ class Star:
 
             # Make sure a correct initial rotation rate was found
             if Omega0 in (-1, -2):
-                # Round to 6 digits into the range, so that a star can have both printed rates
                 slowest, fastest = RE._FitRange(self.Mstar, Age, self.AgeMin, self.params, self.StarEvo)
-                slowest = Context(prec=6, rounding=ROUND_CEILING).create_decimal(repr(float(slowest)))
-                fastest = Context(prec=6, rounding=ROUND_FLOOR).create_decimal(repr(float(fastest)))
                 raise Exception(f"input rotation rate too {'low' if Omega0 == -1 else 'high'} for given mass and age: "
-                                f"start rates of {self.params['Omega0FitMin']:g} to {self.params['Omega0FitMax']:g} OmegaSun "
-                                f"give {slowest:f} to {fastest:f} OmegaSun at {Age} Myr")
+                                f"start rates of {self.params['Omega0FitMin']} to {self.params['Omega0FitMax']} OmegaSun "
+                                f"give {slowest} to {fastest} OmegaSun at {Age} Myr")
             if ( Omega0 == -3 ):
                 raise Exception("input rotation rate in valid range for mass and age but solver was unable to fit track")
 

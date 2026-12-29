@@ -92,8 +92,6 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     # The fit would find a start rate also for an age or a rate that is not a number
     if not ( 0.0 < AgeMin < np.inf and np.isfinite(Age) and np.isfinite(Omega) ):
         raise ValueError(f'Age = {Age}, AgeMin = {AgeMin} and Omega = {Omega} must be finite, and AgeMin positive')
-    if not 0.0 < params['Omega0FitMin'] < params['Omega0FitMax'] < np.inf:
-        raise ValueError('Omega0FitMin and Omega0FitMax must be positive, finite and in this order')
 
     # First thing to be checked is if the model can actually fit this rotation rate at this age since
     # we have defined minimum and maximum initial rotation rates in the parameters, given by
@@ -101,6 +99,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     # Set starting Omega0Min and Omega0Max for fitting
     Omega0Min = params['Omega0FitMin']
     Omega0Max = params['Omega0FitMax']
+    if not 0.0 < Omega0Min < Omega0Max < np.inf:
+        raise ValueError('Omega0FitMin and Omega0FitMax must be positive, finite and in this order')
 
     # Get minimum and maximum rotation rates at Age corresponding to Omega0Min and Omega0Max
     OmegaMin , OmegaMax = _FitRange(Mstar,Age,AgeMin,params,StarEvo)

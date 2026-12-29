@@ -25,7 +25,11 @@ This page collects the most common errors and how to fix them.  If you encounter
 | `if Age is set then must set either Omega or OmegaEnv as argument of Star` | [Rotation input errors](#rotation-input-errors) |
 | `input rotation rate too low for given mass and age` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `input rotation rate too high for given mass and age` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Age = ... Myr must be at least ... Myr to fit the rotation` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Omega0FitMin and Omega0FitMax must be positive, finite and in this order` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `input rotation rate in valid range for mass and age but solver was unable to fit track` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray` | [Parameter errors](#parameter-errors) |
 | `ending simulation due to bad data found` | [Numerical integration errors](#numerical-integration-errors) |
 | `too many timesteps taken` | [Numerical integration errors](#numerical-integration-errors) |
 | `invalid quantity` in `ActivityLifetime` | [Method and query errors](#method-and-query-errors) |
@@ -271,6 +275,14 @@ For a rate that is too low or too high, the message also gives the slowest and t
 ### `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive`
 
 **Cause:** An age or the rotation rate is not a number or infinite, for example a rotation period that is NaN in a table of stars.
+
+---
+
+### `Omega0FitMin and Omega0FitMax must be positive, finite and in this order`
+
+**Cause:** These 2 parameters are the slowest and the fastest initial rate that the fit tries, in units of the solar rate. The first must be above 0 and below the second.
+
+**Fix:** Set both, for example `mors.NewParams(Omega0FitMin=0.5, Omega0FitMax=20.0)`.
 
 ---
 
