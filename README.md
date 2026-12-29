@@ -35,7 +35,7 @@ Or, for development:
 ```console
 git clone https://github.com/FormingWorlds/MORS.git
 cd MORS
-pip install -e .[develop,docs]
+pip install -e '.[develop,docs]'
 ```
 
 The `docs` extra pulls in [Zensical](https://zensical.org/) so you can build this documentation locally with `zensical serve`.

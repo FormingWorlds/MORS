@@ -165,7 +165,7 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 
 ### `input age X is not within limits of Y to Z`
 
-**Cause:** The requested age falls outside the age range covered by the stellar evolution track for this mass. The track starts at 1 Myr and ends at the end of the main sequence (varies with mass).
+**Cause:** The requested age falls outside the age range covered by the stellar evolution track for this mass. The track of a `Star` starts at 1 Myr. It ends at 13 Gyr for a star of up to 0.95 M☉, and earlier for a heavier star: at about 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉.
 
 **Fix:** Check the age range of the loaded track before querying it:
 
@@ -385,4 +385,4 @@ from mors.logs import setup_logger
 log = setup_logger("DEBUG")
 ```
 
-This will print detailed per-step information from the ODE solver and data loading routines, which can help identify where a problem originates.
+This also shows which star of a cluster MORS loads. The ODE solver reports only errors, such as a rotation rate that is negative or not a number.

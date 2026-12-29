@@ -49,11 +49,11 @@ star = mors.Star(Mstar=1.0, percentile='fast')    # 95th percentile
 
 ```python
 import mors
-star = mors.Star(Mstar=1.0, Age=100.0, Omega=50.0)
+star = mors.Star(Mstar=1.0, Age=100.0, Omega=10.0)
 ```
 
 !!! warning
-    Option D will raise an exception if the requested rotation rate is outside the range achievable for that mass and age (below the slowest or above the fastest possible track). See [Troubleshooting](troubleshooting.md) for the specific error messages.
+    Option D will raise an exception if the requested rotation rate is outside the range achievable for that mass and age (below the slowest or above the fastest possible track). At 100 Myr, a star of 1 M☉ can have 0.35 to 42 times the solar rate. See [Troubleshooting](troubleshooting.md) for the specific error messages.
 
 ---
 

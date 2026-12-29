@@ -254,7 +254,7 @@ class Cluster:
 
         This function can be used to determine when each star's emission crosses a given threshold value for a few
         activity quantities. These are Lx, Fx, Rx, and FxHZ for X-rays, and similar values for EUV1, EUV2, EUV,
-        XUV, and Ly-alpha. If the star crosses the threshold (from above it to below it) multiple times, this
+        and Ly-alpha. For XUV, give the sum of the tracks Lx and Leuv to mors.ActivityLifetime. If the star crosses the threshold (from above it to below it) multiple times, this
         will find the final time it will cross the threshold. If the user wants to set a maximum age so that the
         code only looks for crossings of the threshold below this age then this can be done using the AgeMax
         keyword argument.

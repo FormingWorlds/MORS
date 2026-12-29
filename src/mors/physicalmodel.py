@@ -747,7 +747,7 @@ def Leuv(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,band=0,params=pa
     Prot : float , optional
         Surface rotation period in days.
     band : float , optional
-        Which wavelength band to return (=0 for 10-92 nm; =1 for 10-32 nm; =2 for 32-92 nm).
+        Which wavelength band to return (=0 for 10-92 nm; =1 for 10-36 nm; =2 for 36-92 nm).
     params : dict , optional
         Dictionary holding model parameters.
     StarEvo : mors.stellarevo.StarEvo , optional
@@ -1127,10 +1127,10 @@ def OmegaSat(Mstar=None,Age=None,param='XUV',params=params.paramsDefault,StarEvo
     return Omega
 
 def ProtSat(Mstar=None,Age=None,param='XUV',params=params.paramsDefault,StarEvo=None):
-    """Takes basic stellar parameters, returns saturation rotation rate as rotation period.
+    """Takes basic stellar parameters, returns saturation rotation period in days.
 
-    The user can supply a mass and age, and the code will return the rotation rate of the saturation threshold
-    as a multiple of the solar rotation rate (2.67e-6 rad s^-1). The user can optionally also give a parameter
+    The user can supply a mass and age, and the code will return the rotation period of the saturation threshold
+    in days. The user can optionally also give a parameter
     dictionary and an instance of the StarEvo class, though  this is not necessary and if these are not specified
     then the defaults will be used. The code has three activity quantities (XUV, Mdot, and Bdip) that saturate
     and by default it is assumed that they saturate at the same rotation rates, but there are three separate

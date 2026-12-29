@@ -68,21 +68,23 @@ where $\Delta J$ is the angular momentum that must be transferred to bring both 
 
 $$\Delta J = \frac{I_\mathrm{env}\,I_\mathrm{core}}{I_\mathrm{env} + I_\mathrm{core}}\,(\Omega_\mathrm{core} - \Omega_\mathrm{env}) \tag{11}$$
 
-which implies $\Delta J = 0$ when $\Omega_\mathrm{core} = \Omega_\mathrm{env}$. The coupling timescale has a power-law dependence on differential rotation and stellar mass:
+which implies $\Delta J = 0$ when $\Omega_\mathrm{core} = \Omega_\mathrm{env}$. The coupling timescale is a power law in the rotation rate of the envelope and the stellar mass:
 
-$$t_\mathrm{ce} = a_\mathrm{ce}\,|\Omega_\mathrm{env} - \Omega_\mathrm{core}|^{b_\mathrm{ce}} \left(\frac{M_\star}{M_\odot}\right)^{c_\mathrm{ce}} \tag{12}$$
+$$t_\mathrm{ce} = a_\mathrm{ce}\,\Omega_\mathrm{env}^{b_\mathrm{ce}} \left(\frac{M_\star}{M_\odot}\right)^{c_\mathrm{ce}} \tag{12}$$
 
 with $a_\mathrm{ce} = 25.6015$, $b_\mathrm{ce} = -3.4817 \times 10^{-2}$, $c_\mathrm{ce} = -0.4476$ (in Myr, with angular velocities in units of $\Omega_\odot$).
+
+Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. In 3 test stars (0.6 $M_\odot$ with median rotation, 1 $M_\odot$ with slow and with fast rotation), that law changes the X-ray and EUV luminosity by at most 0.7 % up to 110 Myr and 2.9 % up to 4.6 Gyr.
 
 ---
 
 ### Core-growth torque $\tau_\mathrm{cg}$
 
-As the radiative core grows during the pre-main sequence, material from the envelope becomes part of the core and carries its angular momentum with it (`physicalmodel._torqueCoreGrowth`). Assuming a positive value corresponds to angular momentum transport from the envelope to the core:
+As the radiative core grows during the pre-main sequence, material from the envelope becomes part of the core and carries its angular momentum with it (`physicalmodel._torqueCoreGrowth`). A negative value moves angular momentum from the envelope to the core:
 
 $$\tau_\mathrm{cg} = -\frac{2}{3} R_\mathrm{core}^2\,\Omega_\mathrm{env}\,\frac{dM_\mathrm{core}}{dt} \tag{13}$$
 
-where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. This torque is valid when $dM_\mathrm{core}/dt > 0$; when $dM_\mathrm{core}/dt < 0$, $\Omega_\mathrm{env}$ is replaced by $\Omega_\mathrm{core}$.
+where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. Johnstone et al. (2021)[^cite-johnstone2021] replace it by $\Omega_\mathrm{core}$ when the core shrinks, which changes the X-ray and EUV luminosity of the same 3 stars by at most 1.2 %.
 
 ---
 
@@ -112,7 +114,7 @@ When core–envelope decoupling is inactive, the total moment of inertia is used
 
 ## 3. Numerical Integration
 
-Rotational evolution is performed by `rotevo.EvolveRotation`, which integrates the two-component ODE system from `AgeMin` (default 1 Myr) to `AgeMax` (end of main sequence for the given mass). Five solvers are available, selected by `params['TimeIntegrationMethod']`:
+Rotational evolution is performed by `rotevo.EvolveRotation`, which integrates the two-component ODE system from `AgeMin` (default 1 Myr) to `AgeMax`. For a `Star`, this is the last age of its Spada track: 13 Gyr up to 0.95 $M_\odot$, about 11 Gyr for 1 $M_\odot$ and about 5 Gyr for 1.25 $M_\odot$. A star of 0.95 $M_\odot$ or more has then left the main sequence. A star below 0.9 $M_\odot$ still has hydrogen in its core. Five solvers are available, selected by `params['TimeIntegrationMethod']`:
 
 | Method | Description |
 |---|---|
@@ -130,9 +132,11 @@ This resolves the rapid early evolution without the overhead of adaptive step-si
 
 ### Fitting an initial rotation rate
 
-When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value, to within a tolerance of $10^{-5}$ and a maximum of 1000 bisection steps.
+When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value, to within a tolerance of $10^{-5}$ and a maximum of 1000 bisection steps. The `Star` then runs this track with its normal time steps, which differ from those of the fit, so its rotation rate at the given age can differ from the observed value by up to about 1 %.
 
 ---
+
+[^cite-johnstone2021]: C. P. Johnstone, M. Bartel, M. Güdel, *[The active lives of stars: A complete description of the rotation and XUV evolution of F, G, K, and M dwarfs](https://doi.org/10.1051/0004-6361/202038407)*, Astronomy & Astrophysics, 649, A96, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...649A..96J/abstract).
 
 [^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).
 

@@ -29,10 +29,13 @@ Omega = np.array([10.0, 10.0, 10.0])
 cluster = mors.Cluster(Mstar=Mstar, Omega=Omega)
 ```
 
-To print progress while tracks are computed, enable `verbose`:
+To see which star MORS computes, print the messages of the level `DEBUG`:
 
 ```python
-cluster = mors.Cluster(Mstar=Mstar, Omega=Omega, verbose=True)
+from mors.logs import setup_logger
+
+setup_logger("DEBUG")
+cluster = mors.Cluster(Mstar=Mstar, Omega=Omega)
 ```
 
 ---

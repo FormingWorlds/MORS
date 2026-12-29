@@ -1,6 +1,6 @@
 # Find stellar quantities from evolution tracks
 
-Find basic stellar evolution properties (radius, luminosity, convective turnover time, moments of inertia, etc.) as a function of stellar mass and age, using the Spada et al. (2013)[^cite-spada2013] tracks bundled with MORS. Baraffe et al. (2015)[^cite-baraffe2015] tracks are also available.
+Find basic stellar evolution properties (radius, luminosity, convective turnover time, moments of inertia, etc.) as a function of stellar mass and age, using the Spada et al. (2013)[^cite-spada2013] tracks that MORS downloads. Baraffe et al. (2015)[^cite-baraffe2015] tracks are also available.
 
 ## Prerequisites
 

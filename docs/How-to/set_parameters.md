@@ -57,9 +57,10 @@ See the [Parameters](../Reference/parameters.md) page for the full list of avail
 
 ```python
 import mors
+import numpy as np
 
 star = mors.Star(Mstar=1.0, Omega=10.0, params=my_params)
-cluster = mors.Cluster(Mstar=Mstar, Omega=Omega, params=my_params)
+cluster = mors.Cluster(Mstar=np.array([0.5, 1.0]), Omega=np.array([10.0, 10.0]), params=my_params)
 ```
 
 ---

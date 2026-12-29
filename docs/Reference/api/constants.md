@@ -16,9 +16,9 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `minute` | $60.0$ | s |
 | `hour` | $3600.0$ | s |
 | `day` | $86400.0$ | s |
-| `year` | $3.1558 \times 10^{7}$ | s |
-| `Myr` | $3.1558 \times 10^{13}$ | s |
-| `Gyr` | $3.1558 \times 10^{16}$ | s |
+| `year` | $3.1557 \times 10^{7}$ | s |
+| `Myr` | $3.1557 \times 10^{13}$ | s |
+| `Gyr` | $3.1557 \times 10^{16}$ | s |
 
 ## Distance (CGS)
 

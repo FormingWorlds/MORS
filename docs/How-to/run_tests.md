@@ -31,7 +31,7 @@ pull-request feedback fast.
 Install MORS with the development dependencies:
 
 ```bash
-pip install -e .[develop]
+pip install -e '.[develop]'
 ```
 
 Download the evolution tracks and the PHOENIX spectra (required for the `integration` tier):

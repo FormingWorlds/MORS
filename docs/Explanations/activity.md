@@ -37,7 +37,7 @@ Implementation: `physicalmodel._Xray`.
 
 ### X-ray variability
 
-Real stellar X-ray emission varies around the average relation. The observed scatter in the distribution of $R_X$ against $Ro$ can be described as a log-normal centred on zero with standard deviation $\sigma = 0.359$ dex (`params['sigmaXray']`), meaning stars spend approximately 90% of their time within one standard deviation of the average (Johnstone et al. 2021[^cite-johnstone2021]). This scatter can be sampled with `physicalmodel.XrayScatter` or `physicalmodel.XUVScatter`, which apply correlated random offsets consistently across all XUV bands.
+Real stellar X-ray emission varies around the average relation. The observed scatter in the distribution of $R_X$ against $Ro$ can be described as a log-normal centred on zero with standard deviation $\sigma = 0.359$ dex (`params['sigmaXray']`), as in Johnstone et al. (2021)[^cite-johnstone2021]. A star is then about 68 % of its time within one standard deviation of the average, a factor of 2.3, and 90 % of its time within a factor of 3.9. This scatter can be sampled with `physicalmodel.XrayScatter` or `physicalmodel.XUVScatter`, which apply correlated random offsets consistently across all XUV bands.
 
 ---
 
