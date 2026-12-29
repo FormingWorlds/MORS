@@ -19,6 +19,11 @@ log = logging.getLogger("fwl." + __name__)
 AgeMinDefault = 1.0       # when to start evolution (Myr)
 AgeMaxDefault = 5000.0    # when to end evolution (Myr)
 
+def _FitRange(Mstar,Age,AgeMin,params,StarEvo):
+    """Returns the rates (OmegaSun) at Age (Myr) of stars that start at AgeMin with Omega0FitMin and Omega0FitMax."""
+    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
+             for limit in ('Omega0FitMin','Omega0FitMax') ]
+
 def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsDefault,StarEvo=None):
     """Takes stellar mass, age, and surface rotation rate, returns initial rotation rate of star.
 
@@ -141,11 +146,6 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     #---------------------------------------------------------------------
 
     return Omega0
-
-def _FitRange(Mstar,Age,AgeMin,params,StarEvo):
-    """Returns the rates (OmegaSun) at Age (Myr) of stars that start at AgeMin with Omega0FitMin and Omega0FitMax."""
-    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
-             for limit in ('Omega0FitMin','Omega0FitMax') ]
 
 def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=None,AgeMax=None,AgesOut=None,params=params.paramsDefault,StarEvo=None):
     """Takes stellar mass and rotation rate, evolves rotation.
