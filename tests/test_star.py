@@ -14,12 +14,14 @@ Anchor: docs/Validation/star.md.
 from __future__ import annotations
 
 import pickle
+import re
 
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
 import mors
+from mors import rotevo
 from mors import star as star_mod
 from mors.parameters import paramsDefault
 
@@ -513,6 +515,42 @@ def test_star_from_age_rejects_unreachable_rotation():
         mors.Star(Mstar=1.0, Age=1000.0, OmegaEnv=1.0e-6)
     with pytest.raises(Exception, match='too high'):
         mors.Star(Mstar=1.0, Age=1000.0, OmegaEnv=1.0e6)
+
+
+@pytest.mark.physics_invariant
+def test_star_from_age_names_the_rates_it_can_have():
+    """The message on a rate out of range names the slowest and the fastest rate at that age.
+
+    A star of 1 solar mass on the Spada track can have 0.344 to 42.05 solar rates at 100 Myr. A
+    rate just inside each limit gives a star, so the message is a usable answer.
+    """
+    mors.DownloadEvolutionTracks('Spada')
+    for omega in (0.2, 50.0):
+        with pytest.raises(Exception, match='too (low|high)') as error:
+            mors.Star(Mstar=1.0, Age=100.0, Omega=omega)
+        limits = re.search(r'about ([0-9.]+) to ([0-9.]+) OmegaSun', str(error.value))
+        assert_allclose([float(rate) for rate in limits.groups()], [0.344, 42.05], rtol=2e-3)
+    for omega in (0.35, 41.9):
+        star = mors.Star(Mstar=1.0, Age=100.0, Omega=omega, AgesOut=100.0)
+        assert star.Tracks['OmegaEnv'][-1] > 0.0
+
+
+@pytest.mark.physics_invariant
+def test_rotation_fit_gives_the_rate_at_its_start_age():
+    """A fit that starts at 10 Myr on the real track gives the rate at 10 Myr.
+
+    The evolution from that rate and age meets the measured rate again. The rate at 1 Myr is
+    lower, because the star contracts from 1 to 10 Myr and turns faster.
+    """
+    mors.DownloadEvolutionTracks('Spada')
+    model = mors.StarEvo()
+    omega10 = rotevo.FitRotation(Mstar=1.0, Age=100.0, Omega=5.0, AgeMin=10.0, StarEvo=model)
+    track = rotevo.EvolveRotation(
+        Mstar=1.0, Omega0=omega10, AgeMin=10.0, AgeMax=100.0, StarEvo=model
+    )
+    omega1 = rotevo.FitRotation(Mstar=1.0, Age=100.0, Omega=5.0, StarEvo=model)
+    assert_allclose(track['OmegaEnv'][-1], 5.0, rtol=2e-5)
+    assert abs(omega1 / omega10 - 1.0) > 0.05
 
 
 @pytest.mark.physics_invariant

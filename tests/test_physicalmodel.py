@@ -33,6 +33,10 @@ import mors.constants as const
 import mors.parameters as parameters
 import mors.physicalmodel as pm
 
+pytest.importorskip('hypothesis')
+from hypothesis import given  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 
 
@@ -159,6 +163,57 @@ class TestXrayRegimes:
         assert Rx_fast > 5.0 * Rx_slow
         # Luminosity is the bolometric luminosity times the activity ratio.
         assert_allclose(Lx_fast, fast['Lbol'] * Rx_fast, rtol=1e-12)
+
+    @pytest.mark.physics_invariant
+    @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
+    def test_saturation_ratio_scales_both_branches(self, rossby):
+        """Twice the X-ray ratio at saturation gives twice the X-ray light on each branch."""
+        state = _plausible_starstate() | {'Ro': rossby}
+        Lx, _, Rx = pm._Xray(state, params=parameters.NewParams())
+        doubled = parameters.NewParams(RxSatXray=2 * 5.135e-4)
+        Lx_doubled, _, Rx_doubled = pm._Xray(state, params=doubled)
+        assert Rx > 0.0
+        assert_allclose(Rx_doubled, 2.0 * Rx, rtol=1e-12)
+        assert_allclose(Lx_doubled, 2.0 * Lx, rtol=1e-12)
+
+    @pytest.mark.physics_invariant
+    @given(
+        ro_sat=st.floats(1e-3, 10.0),
+        rx_sat=st.floats(1e-7, 1e-1),
+        beta1=st.floats(-4.0, 1.0),
+        beta2=st.floats(-4.0, 1.0),
+    )
+    def test_xray_branches_meet_at_the_saturation_threshold(self, ro_sat, rx_sat, beta1, beta2):
+        """For any threshold, ratio and 2 exponents, both branches start from the saturation point.
+
+        The ratio at half and at twice the threshold follows from the exponent of its own
+        branch, so exchanged exponents or a jump at the threshold fail.
+        """
+        params = parameters.NewParams(
+            RoSatXray=ro_sat, RxSatXray=rx_sat, beta1Xray=beta1, beta2Xray=beta2
+        )
+
+        def ratio(rossby):
+            return pm._Xray(_plausible_starstate() | {'Ro': rossby}, params=params)[2]
+
+        assert_allclose(ratio(ro_sat), rx_sat, rtol=1e-9)
+        assert_allclose(ratio(np.nextafter(ro_sat, 0.0)), rx_sat, rtol=1e-9)
+        assert_allclose(ratio(0.5 * ro_sat), rx_sat * 0.5**beta1, rtol=1e-9)
+        assert_allclose(ratio(2.0 * ro_sat), rx_sat * 2.0**beta2, rtol=1e-9)
+
+    @pytest.mark.parametrize(
+        'name, value',
+        [(n, v) for n in ('RoSatXray', 'RxSatXray') for v in (0.0, -0.1, np.nan, np.inf)]
+        + [('beta2Xray', v) for v in (np.nan, np.inf, -np.inf)],
+    )
+    def test_xray_law_refuses_a_value_without_meaning(self, name, value):
+        """A saturation point that is not positive and finite, or an exponent that is not finite,
+        stops with a message in place of a complex or undefined luminosity."""
+        params = _default_params()
+        assert pm._Xray(_plausible_starstate(), params=params)[2] > 0.0
+        params[name] = value
+        with pytest.raises(ValueError, match='RoSatXray'):
+            pm._Xray(_plausible_starstate(), params=params)
 
     @pytest.mark.reference_pinned
     @pytest.mark.physics_invariant
@@ -638,6 +693,28 @@ class TestWindHelpers:
         assert Mdot_on > Mdot_off
 
     @pytest.mark.physics_invariant
+    @given(threshold=st.floats(0.01, 0.99), fraction=st.floats(0.01, 0.99))
+    def test_mass_loss_uses_the_threshold_of_its_parameters(self, threshold, fraction):
+        """The wind of a star grows by the breakup factor only above the threshold of its own
+        parameters, given as a fraction of the breakup rotation rate."""
+        state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0}
+        state['OmegaEnv'] = fraction * pm.OmegaBreak(1.0, 1.0)
+        fraction = state['OmegaEnv'] / pm.OmegaBreak(1.0, 1.0)  # as the code rounds it
+        with_factor = pm._Mdot(state, params=parameters.NewParams(fracBreakThreshold=threshold))
+        without = pm._Mdot(state, params=parameters.NewParams(BreakupMdotIncrease=False))
+        fit = 0.93 * (1.01 - fraction) ** -0.43 * np.exp(0.31 * fraction**7.5)
+        assert without > 0.0
+        assert_allclose(with_factor / without, fit if fraction > threshold else 1.0, rtol=1e-12)
+
+    @pytest.mark.parametrize('threshold', [0.0, -0.1, np.nan])
+    def test_mass_loss_refuses_a_threshold_that_is_not_positive(self, threshold):
+        """A threshold of zero, below zero or undefined stops with a message."""
+        state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0, 'OmegaEnv': 1.0}
+        assert pm._Mdot(state, params=_default_params()) > 0.0
+        with pytest.raises(ValueError, match='fracBreakThreshold'):
+            pm._Mdot(state, params=parameters.NewParams(fracBreakThreshold=threshold))
+
+    @pytest.mark.physics_invariant
     def test_breakup_factor_regimes(self):
         """The mass-loss breakup factor is unity when slow and grows near breakup.
 
@@ -901,6 +978,14 @@ class TestExtendedQuantitiesAndUnits:
         # A filtered call returns only the keys present in the state.
         subset = pm.QuantitiesUnits(StarState={'Mstar': 1.0, 'Lx': 1.0e29})
         assert set(subset.keys()) == {'Mstar', 'Lx'}
+
+    def test_core_radius_has_the_unit_of_its_value(self):
+        """A core of 0.2 solar radii is stored in cm, and the units dictionary says cm."""
+        state = pm.RotationQuantities(
+            Mstar=1.0, Age=100.0, OmegaEnv=5.0, OmegaCore=5.0, StarEvo=FakeStarEvo()
+        )
+        assert_allclose(state['Rcore'], 0.2 * 6.957e10, rtol=1e-12)
+        assert pm.QuantitiesUnits(StarState=state)['Rcore'] == 'cm'
 
     def test_quantities_units_rejects_unknown_quantity(self):
         """A state carrying an unlisted quantity is rejected by the units lookup."""

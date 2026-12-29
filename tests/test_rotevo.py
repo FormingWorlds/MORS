@@ -30,6 +30,10 @@ from numpy.testing import assert_allclose
 from mors import miscellaneous as misc
 from mors import parameters, rotevo
 
+pytest.importorskip('hypothesis')
+from hypothesis import given  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 
 
@@ -856,6 +860,42 @@ def test_fitrotation_recovers_initial_rate(monkeypatch):
     # The recovered initial rate is well above the target it maps down to, so a
     # bug that returned the target itself (5.0) would miss by ~5 >> tolerance.
     assert abs(omega0 - 5.0) > 1.0
+
+
+def _exponential_track(
+    Mstar=None, Omega0=None, AgeMin=None, AgeMax=None, params=None, StarEvo=None
+):
+    """Track whose rotation rate falls by a factor e in 1000 Myr."""
+    return {'OmegaEnv': Omega0 * np.exp([0.0, -(AgeMax - AgeMin) / 1000.0])}
+
+
+@pytest.mark.physics_invariant
+@given(age_min=st.floats(0.2, 1000.0), omega=st.floats(1.0, 15.0))
+def test_fitrotation_starts_at_the_requested_age(age_min, omega):
+    """The fitted rate is the rate at ``AgeMin``, for any start before the measurement.
+
+    The rate falls by a factor e in 1000 Myr, so a measured rate at 1000 Myr gives the rate at
+    the start in closed form. A fit that starts at 1 Myr misses it by up to a factor e.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(rotevo, 'EvolveRotation', _exponential_track)
+        omega0 = rotevo.FitRotation(
+            Mstar=1.0, Age=1000.0, Omega=omega, AgeMin=age_min, StarEvo=FakeStarEvo()
+        )
+    assert omega0 > 0.0
+    assert_allclose(omega0, omega * np.exp((1000.0 - age_min) / 1000.0), rtol=3e-5)
+
+
+def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
+    """Without ``AgeMin`` the fit starts at ``AgeMinFit``, and a start after the age stops."""
+    monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
+    star = {'Mstar': 1.0, 'Age': 1000.0, 'Omega': 5.0, 'StarEvo': FakeStarEvo()}
+    params = parameters.NewParams(AgeMinFit=500.0)
+    omega0 = rotevo.FitRotation(**star, params=params)
+    assert_allclose(omega0, 5.0 * np.exp(0.5), rtol=3e-5)
+    for age_min in (1000.1, np.inf):
+        with pytest.raises(ValueError, match='must be at least'):
+            rotevo.FitRotation(**star, AgeMin=age_min)
 
 
 def test_fitrotation_converges_on_bracket_collapse(monkeypatch):
