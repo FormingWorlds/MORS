@@ -546,8 +546,8 @@ def test_star_from_age_names_the_rates_it_can_have(age):
 def test_rotation_fit_gives_the_rate_at_its_start_age():
     """A fit that starts at 10 Myr on the real track gives the start rate of that evolution.
 
-    A star that starts at 10 Myr is free of its disk, so it needs another rate there than a star
-    that turns with its disk after a start at 1 Myr.
+    The fit starts the core and the envelope at one rate, at 10 Myr as at 1 Myr, so the 2 start
+    rates differ by more than 5 %.
     """
     mors.DownloadEvolutionTracks('Spada')
     model = mors.StarEvo()

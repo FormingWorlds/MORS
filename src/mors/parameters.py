@@ -160,11 +160,6 @@ def NewParams(**kwargs):
 
     """Takes list of parameters, returns new parameter dictionary using defaults for non-specified parameters."""
 
-    # The coefficients of the X-ray law follow from the saturation point and the exponents
-    for param in ('C1Xray', 'C2Xray'):
-        if param in kwargs:
-            raise ValueError(f'{param} is not a parameter: set RxSatXray, RoSatXray, beta1Xray or beta2Xray')
-
     # Make new parameter dictionary based on paramsDefault
     params = copy.deepcopy(paramsDefault)
 

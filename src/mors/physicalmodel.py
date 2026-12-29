@@ -576,16 +576,18 @@ def _Xray(StarState,params=params.paramsDefault):
 
     Rx = Lx / Lbol is a power law of the Rossby number Ro on each side of the saturation
     threshold (Johnstone et al. 2021). Both branches start from the ratio RxSatXray at
-    Ro = RoSatXray, so they meet there for every choice of the parameters.
+    Ro = RoSatXray, so they meet there.
     """
 
-    # Get the saturation point and the exponent of the regime
-    RoSat , RxSat = params['RoSatXray'] , params['RxSatXray']
-    beta = params['beta1Xray'] if StarState['Ro'] < RoSat else params['beta2Xray']
-    if not ( 0.0 < RoSat < np.inf and 0.0 < RxSat < np.inf and np.isfinite(beta) ):
-        raise ValueError('RoSatXray and RxSatXray must be positive and finite, beta1Xray and beta2Xray finite')
+    # Make sure the parameters describe such a law
+    RoSat , RxSat , beta1 , beta2 = ( params[name] for name in ('RoSatXray','RxSatXray','beta1Xray','beta2Xray') )
+    if not ( 0.0 < RoSat < np.inf and 0.0 < RxSat < 1.0 and np.isfinite(beta1) and np.isfinite(beta2) ):
+        raise ValueError('need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite')
+    if 'C1Xray' in params or 'C2Xray' in params:
+        raise ValueError('C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray: set these')
 
     # Get Rx from the power law through the saturation point
+    beta = beta1 if StarState['Ro'] < RoSat else beta2
     Rx = RxSat / RoSat**beta * StarState['Ro']**beta
 
     # Get Lx from that
@@ -999,8 +1001,8 @@ def _Mdot(StarState,params=params.paramsDefault):
 def MdotFactor(Mstar,Rstar,OmegaSurface,params=params.paramsDefault):
     """Takes stellar mass, radius, and rotation rate, returns factor to increase wind mass loss rate."""
 
-    if not params['fracBreakThreshold'] > 0.0:
-        raise ValueError('fracBreakThreshold must be positive')
+    if not 0.0 < params['fracBreakThreshold'] < np.inf:
+        raise ValueError('fracBreakThreshold must be positive and finite')
 
     # Initially assume factor is unity
     factor = 1.0

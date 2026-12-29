@@ -39,7 +39,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     Omega : float
         Rotation rate in OmegaSun (=2.67e-6 rad/s).
     AgeMin : float , optional
-        Starting age in Myr, not after Age (default = AgeMinFit in the parameters).
+        Starting age in Myr, not after Age (default = AgeMinFit in the parameters). The star starts at this
+        age with its core and envelope at the same rate.
     params : dict , optional
         Parameters to determine behavior of code (default given in parameters.py).
     StarEvo : mors.stellarevo.StarEvo
@@ -77,6 +78,10 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
 
     #---------------------------------------------------------------------
 
+    # The evolution returns its start for an age that is not a number
+    if not 0.0 < AgeMin < np.inf or ( Age is not None and not np.isfinite(Age) ):
+        raise ValueError('Age and AgeMin must be finite, and AgeMin positive')
+
     # First thing to be checked is if the model can actually fit this rotation rate at this age since
     # we have defined minimum and maximum initial rotation rates in the parameters, given by
 
@@ -84,13 +89,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     Omega0Min = params['Omega0FitMin']
     Omega0Max = params['Omega0FitMax']
 
-    # Get minimum rotation rate at Age corresponding to Omega0Min
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Min,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
-    OmegaMin = Tracks['OmegaEnv'][-1]
-
-    # Get maximum rotation rate at Age corresponding to Omega0Max
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Max,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
-    OmegaMax = Tracks['OmegaEnv'][-1]
+    # Get minimum and maximum rotation rates at Age corresponding to Omega0Min and Omega0Max
+    OmegaMin , OmegaMax = _FitRange(Mstar,Age,AgeMin,params,StarEvo)
 
     # Check that Omega is between OmegaMin and OmegaMax
     if ( Omega < OmegaMin ):
@@ -141,6 +141,11 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     #---------------------------------------------------------------------
 
     return Omega0
+
+def _FitRange(Mstar,Age,AgeMin,params,StarEvo):
+    """Returns the rates (OmegaSun) at Age (Myr) of stars that start at AgeMin with Omega0FitMin and Omega0FitMax."""
+    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
+             for limit in ('Omega0FitMin','Omega0FitMax') ]
 
 def EvolveRotation(Mstar=None,Omega0=None,OmegaEnv0=None,OmegaCore0=None,AgeMin=None,AgeMax=None,AgesOut=None,params=params.paramsDefault,StarEvo=None):
     """Takes stellar mass and rotation rate, evolves rotation.

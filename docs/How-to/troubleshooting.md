@@ -248,6 +248,7 @@ star = mors.Star(Mstar=1.0, percentile='fast')   # 95th percentile
 ## Rotation fitting errors
 
 These errors are raised by `rotevo.FitRotation` when MORS tries to find the initial rotation rate that produces a given rotation at a given age.
+For a rate that is too low or too high, the message also gives the slowest and the fastest rate at that age that MORS can fit.
 
 ### `input rotation rate too low for given mass and age`
 

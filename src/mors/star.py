@@ -136,13 +136,11 @@ class Star:
 
             # Make sure a correct initial rotation rate was found
             if Omega0 in (-1, -2):
-                slowest, fastest = (
-                    RE.EvolveRotation(Mstar=self.Mstar, Omega0=self.params[limit], AgeMin=self.AgeMin, AgeMax=Age,
-                                      params=self.params, StarEvo=self.StarEvo)['OmegaEnv'][-1]
-                    for limit in ('Omega0FitMin', 'Omega0FitMax')
-                )
+                # Limits 0.1 % inside the range stay possible after they are rounded to 4 digits
+                slowest, fastest = RE._FitRange(self.Mstar, Age, self.AgeMin, self.params, self.StarEvo)
                 raise Exception(f"input rotation rate too {'low' if Omega0 == -1 else 'high'} for given mass and age: "
-                                f"this star can have about {slowest:.3g} to {fastest:.3g} OmegaSun at {Age} Myr")
+                                f"start rates of {self.params['Omega0FitMin']} to {self.params['Omega0FitMax']:g} OmegaSun "
+                                f"give {1.001*slowest:.4g} to {0.999*fastest:.4g} OmegaSun at {Age} Myr")
             if ( Omega0 == -3 ):
                 raise Exception("input rotation rate in valid range for mass and age but solver was unable to fit track")
 
