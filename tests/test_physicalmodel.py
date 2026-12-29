@@ -34,7 +34,7 @@ import mors.parameters as parameters
 import mors.physicalmodel as pm
 
 pytest.importorskip('hypothesis')
-from hypothesis import given  # noqa: E402
+from hypothesis import example, given  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
@@ -182,33 +182,62 @@ class TestXrayRegimes:
         )
 
         def ratio(rossby):
-            return pm._Xray(_plausible_starstate() | {'Ro': rossby}, params=params)[2]
+            state = _plausible_starstate() | {'Ro': rossby}
+            lx, fx, rx = pm._Xray(state, params=params)
+            assert_allclose(lx, state['Lbol'] * rx, rtol=1e-12)
+            assert_allclose(
+                fx * 4.0 * np.pi * (state['Rstar'] * const.Rsun) ** 2, lx, rtol=1e-12
+            )
+            return rx
 
         assert_allclose(ratio(ro_sat), rx_sat, rtol=1e-9)
         assert_allclose(ratio(np.nextafter(ro_sat, 0.0)), rx_sat, rtol=1e-9)
         assert_allclose(ratio(0.5 * ro_sat), rx_sat * 0.5**beta1, rtol=1e-9)
         assert_allclose(ratio(2.0 * ro_sat), rx_sat * 2.0**beta2, rtol=1e-9)
 
+    @pytest.mark.parametrize('rossby, beta', [(0.01, -0.135), (0.5, -1.889)])
+    def test_default_xray_law_keeps_every_bit(self, rossby, beta):
+        """The default law is C * Ro^beta with C = Rx_sat / Ro_sat^beta, in every bit.
+
+        The equal form Rx_sat * (Ro / Ro_sat)^beta differs in the last digit and would change
+        every stored track.
+        """
+        rx = pm._Xray(_plausible_starstate() | {'Ro': rossby}, params=_default_params())[2]
+        assert float(rx).hex() == float(5.135e-4 / 0.0605**beta * rossby**beta).hex()
+        assert float(rx).hex() != float(5.135e-4 * (rossby / 0.0605) ** beta).hex()
+
+    @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
+    def test_xray_law_takes_a_saved_dictionary(self, rossby):
+        """A saved parameter dictionary can hold the 2 coefficients of the default law. They
+        change nothing, and the 4 parameters of the dictionary set the law."""
+        state = _plausible_starstate() | {'Ro': rossby}
+        kept = {'C1Xray': 5.135e-4 / 0.0605**-0.135, 'C2Xray': 5.135e-4 / 0.0605**-1.889}
+        for own in ({}, {'RxSatXray': 1e-3, 'beta2Xray': -2.5}):
+            params = parameters.NewParams(**own)
+            assert pm._Xray(state, params=params | kept) == pm._Xray(state, params=params)
+            assert pm._Xray(state, params=params)[2] > 0.0
+
     @pytest.mark.parametrize(
         'name, value',
         [('RoSatXray', v) for v in (0.0, -0.1, np.nan, np.inf)]
-        + [('RxSatXray', v) for v in (0.0, -0.1, np.nan, 1.0)]
-        + [(n, v) for n in ('beta1Xray', 'beta2Xray') for v in (np.nan, np.inf)]
-        + [('C1Xray', 1.0e-3), ('C2Xray', 1.0e-6)],
+        + [('RxSatXray', v) for v in (0.0, -0.1, np.nan, 1.0, 2.0, np.inf)]
+        + [(n, v) for n in ('beta1Xray', 'beta2Xray') for v in (np.nan, np.inf, -np.inf)]
+        + [(n, v) for n in ('C1Xray', 'C2Xray') for v in (1.0e-3, np.nan)],
     )
     @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
     def test_xray_law_refuses_a_value_without_meaning(self, name, value, rossby):
         """A wrong parameter stops with a message for every star, on both branches.
 
-        Wrong are a saturation threshold that is not positive and finite, a star that emits all
-        its light in X-rays, an exponent that is not finite, and a value for a coefficient that
-        follows from the other parameters.
+        Wrong are a saturation threshold that is not positive and finite, a saturation ratio
+        that is not between 0 and 1, an exponent that is not finite, and another value for a
+        coefficient that follows from these parameters.
         """
         state = _plausible_starstate() | {'Ro': rossby}
         params = _default_params()
         assert pm._Xray(state, params=params)[2] > 0.0
         params[name] = value
-        with pytest.raises(ValueError, match='RoSatXray'):
+        message = 'delete C1Xray' if name in ('C1Xray', 'C2Xray') else 'between 0 and 1'
+        with pytest.raises(ValueError, match=message):
             pm._Xray(state, params=params)
 
     @pytest.mark.reference_pinned
@@ -690,12 +719,14 @@ class TestWindHelpers:
 
     @pytest.mark.physics_invariant
     @given(threshold=st.floats(0.01, 0.99), fraction=st.floats(0.01, 0.99))
+    @example(threshold=0.5, fraction=0.5)
     def test_mass_loss_uses_the_threshold_of_its_parameters(self, threshold, fraction):
         """The breakup factor multiplies the wind of a star only above the threshold of its own
-        parameters, given as a fraction of the breakup rotation rate."""
-        state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0}
-        state['OmegaEnv'] = fraction * pm.OmegaBreak(1.0, 1.0)
-        fraction = state['OmegaEnv'] / pm.OmegaBreak(1.0, 1.0)  # as the code rounds it
+        parameters, given as a fraction of the breakup rotation rate. The star has another mass
+        than radius, so exchanged arguments move its breakup rate by a factor 2.25."""
+        state = {'Ro': 0.01, 'Rstar': 1.2, 'Mstar': 0.8}
+        state['OmegaEnv'] = fraction * pm.OmegaBreak(0.8, 1.2)
+        fraction = state['OmegaEnv'] / pm.OmegaBreak(0.8, 1.2)  # as the code rounds it
         with_factor = pm._Mdot(state, params=parameters.NewParams(fracBreakThreshold=threshold))
         without = pm._Mdot(state, params=parameters.NewParams(BreakupMdotIncrease=False))
         fit = 0.93 * (1.01 - fraction) ** -0.43 * np.exp(0.31 * fraction**7.5)
@@ -703,8 +734,8 @@ class TestWindHelpers:
         assert_allclose(with_factor / without, fit if fraction > threshold else 1.0, rtol=1e-12)
 
     @pytest.mark.parametrize('threshold', [0.0, -0.1, np.nan, np.inf])
-    def test_mass_loss_refuses_a_threshold_that_is_not_positive(self, threshold):
-        """A threshold of zero, below zero or undefined stops with a message."""
+    def test_mass_loss_refuses_a_threshold_that_is_not_positive_and_finite(self, threshold):
+        """A threshold of zero, below zero, undefined or infinite stops with a message."""
         state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0, 'OmegaEnv': 1.0}
         assert pm._Mdot(state, params=_default_params()) > 0.0
         with pytest.raises(ValueError, match='fracBreakThreshold'):

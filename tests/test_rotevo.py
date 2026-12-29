@@ -862,9 +862,7 @@ def test_fitrotation_recovers_initial_rate(monkeypatch):
     assert abs(omega0 - 5.0) > 1.0
 
 
-def _exponential_track(
-    Mstar=None, Omega0=None, AgeMin=None, AgeMax=None, params=None, StarEvo=None
-):
+def _exponential_track(Omega0, AgeMin, AgeMax, **_):
     """Track whose rotation rate falls by a factor e in 1000 Myr."""
     return {'OmegaEnv': Omega0 * np.exp([0.0, -(AgeMax - AgeMin) / 1000.0])}
 
@@ -887,28 +885,52 @@ def test_fitrotation_starts_at_the_requested_age(age_min, omega):
 
 
 def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
-    """Without ``AgeMin`` the fit starts at ``AgeMinFit``.
-
-    A start after the measurement, and an age that is negative or no number, stop with a
-    message, because the evolution would return the measured rate unchanged.
-    """
+    """Without ``AgeMin`` the fit starts at ``AgeMinFit``."""
     monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
     star = {'Mstar': 1.0, 'Age': 1000.0, 'Omega': 5.0, 'StarEvo': FakeStarEvo()}
     params = parameters.NewParams(AgeMinFit=500.0)
     omega0 = rotevo.FitRotation(**star, params=params)
     assert_allclose(omega0, 5.0 * np.exp(0.5), rtol=3e-5)
+    assert abs(omega0 - 5.0) > 1.0
+
+
+def test_fitrotation_refuses_an_age_or_a_rate_without_meaning(monkeypatch):
+    """A missing age, a start after the measurement, and an age or a measured rate that is not
+    finite stop with a message. The fit would return a start rate for each of them.
+    """
+    monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
+    star = {'Mstar': 1.0, 'Age': 1000.0, 'Omega': 5.0, 'StarEvo': FakeStarEvo()}
+    assert rotevo.FitRotation(**star) > 0.0
+    with pytest.raises(Exception, match='argument Age must be set'):
+        rotevo.FitRotation(**star | {'Age': None})
     for age_min in (1000.1, np.inf):
         with pytest.raises(ValueError, match='must be at least'):
             rotevo.FitRotation(**star, AgeMin=age_min)
-    for ages in (
+    for wrong in (
         {'AgeMin': np.nan},
         {'AgeMin': -1.0},
         {'AgeMin': 0.0},
         {'Age': np.nan},
-        {'Age': None, 'AgeMin': np.inf},
+        {'Age': np.inf},
+        {'Omega': np.nan},
+        {'Omega': np.inf},
     ):
-        with pytest.raises(ValueError, match='finite'):
-            rotevo.FitRotation(**star | ages)
+        with pytest.raises(ValueError, match='must be finite'):
+            rotevo.FitRotation(**star | wrong)
+
+
+@pytest.mark.parametrize(
+    'limits', [(5.0, 4.0), (5.0, 5.0), (0.0, 50.0), (-1.0, 50.0), (np.nan, 50.0), (0.1, np.inf)]
+)
+def test_fitrotation_refuses_start_rates_that_are_no_range(monkeypatch, limits):
+    """The limits of the start rate must be positive, finite and in order; the message names
+    them, so a wrong setting does not read as a star that is too slow."""
+    monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
+    star = {'Mstar': 1.0, 'Age': 1000.0, 'Omega': 2.0, 'StarEvo': FakeStarEvo()}
+    assert rotevo.FitRotation(**star) > 0.0
+    wrong = parameters.NewParams(Omega0FitMin=limits[0], Omega0FitMax=limits[1])
+    with pytest.raises(ValueError, match='Omega0FitMin and Omega0FitMax'):
+        rotevo.FitRotation(**star, params=wrong)
 
 
 @pytest.mark.physics_invariant
