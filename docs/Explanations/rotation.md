@@ -74,7 +74,7 @@ $$t_\mathrm{ce} = a_\mathrm{ce}\,\Omega_\mathrm{env}^{b_\mathrm{ce}} \left(\frac
 
 with $a_\mathrm{ce} = 25.6015$, $b_\mathrm{ce} = -3.4817 \times 10^{-2}$, $c_\mathrm{ce} = -0.4476$ (in Myr, with angular velocities in units of $\Omega_\odot$). `params['timeCEmin']` is a lower limit on $t_\mathrm{ce}$ (0 by default).
 
-Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. In 3 test stars (0.6 $M_\odot$ with median rotation, 1 $M_\odot$ with slow and with fast rotation), that law changes the sum of the X-ray and EUV luminosity by at most 0.7 % up to 110 Myr and 3.4 % up to 4.6 Gyr.
+Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. The coupling times in the tracks that they published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)) follow that difference, not the MORS law. The effect on the light is small: from 10 Myr to 5 Gyr, for stars of 0.25 to 1.2 $M_\odot$ with median rotation, the difference changes the X-ray luminosity by at most 1.2 % and the extreme-ultraviolet luminosity by at most 0.8 %. For slow and fast rotators (5th and 95th percentile) of 1 and 1.2 $M_\odot$, the changes stay below 4.5 % and 3.1 %.
 
 ---
 
