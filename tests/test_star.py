@@ -551,7 +551,7 @@ def test_star_from_age_names_the_rates_it_can_have(age, start_rates):
         for rate in start_rates
     ]
     assert slowest < fastest and [slowest, fastest] == ends
-    if age == 100.0:  # the published Spada track with the default torques
+    if age == pytest.approx(100.0, rel=0, abs=0):  # Spada track, default torques
         assert_allclose([slowest, fastest], [0.34393, 42.050], rtol=1e-4)
     for omega in (slowest, fastest):
         star = mors.Star(Mstar=1.0, Age=age, Omega=omega, AgesOut=age, params=params)
