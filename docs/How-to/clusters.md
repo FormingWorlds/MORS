@@ -29,7 +29,7 @@ Omega = np.array([10.0, 10.0, 10.0])
 cluster = mors.Cluster(Mstar=Mstar, Omega=Omega)
 ```
 
-To see which star MORS computes, print the messages of the level `DEBUG`:
+To see which star MORS computes, set the log level to `DEBUG`:
 
 ```python
 from mors.logs import setup_logger

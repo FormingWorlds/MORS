@@ -776,7 +776,7 @@ def Leuv(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,band=0,params=pa
     return -1
 
 def _EUV1(StarState,params=params.paramsDefault):
-    """Takes star state, returns Leuv1 in erg s^-1, Feuv in erg s^-1 cm^-1, and Reuv (10-36 nm)."""
+    """Takes star state, returns Leuv1 in erg s^-1, Feuv in erg s^-1 cm^-2, and Reuv (10-36 nm)."""
 
     # Get Feuv from Fx using equation from Johnstone et al. (2020)
     Feuv1 = 10.0**( 2.04 + 0.681 * np.log10(StarState['Fx']) )
@@ -790,7 +790,7 @@ def _EUV1(StarState,params=params.paramsDefault):
     return Leuv1 , Feuv1 , Reuv1
 
 def _EUV2(StarState,params=params.paramsDefault):
-    """Takes star state, returns Leuv2 in erg s^-1, Feuv2 in erg s^-1 cm^-1, and Reuv2 (36-92 nm)."""
+    """Takes star state, returns Leuv2 in erg s^-1, Feuv2 in erg s^-1 cm^-2, and Reuv2 (36-92 nm)."""
 
     # Get Feuv2 from Feuv1 using equation from Johnstone et al. (2020)
     Feuv2 = 10.0**( -0.0341 + 0.92 * np.log10(StarState['Feuv1']) )
@@ -804,7 +804,7 @@ def _EUV2(StarState,params=params.paramsDefault):
     return Leuv2 , Feuv2 , Reuv2
 
 def _EUV(StarState,params=params.paramsDefault):
-    """Takes star state, returns Leuv in erg s^-1, Feuv in erg s^-1 cm^-1, and Reuv (10-92 nm)."""
+    """Takes star state, returns Leuv in erg s^-1, Feuv in erg s^-1 cm^-2, and Reuv (10-92 nm)."""
 
     # Just add quantities
     Leuv = StarState['Leuv1'] + StarState['Leuv2']
@@ -852,7 +852,7 @@ def Lly(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,params=params.par
     return LxuvDict['Lly']
 
 def _Lymanalpha(StarState,params=params.paramsDefault):
-    """Takes star state, returns Lly in erg s^-1, Fly in erg s^-1 cm^-1, and Rly (10-92 nm)."""
+    """Takes star state, returns Lly in erg s^-1, Fly in erg s^-1 cm^-2, and Rly (Lyman-alpha line)."""
 
     # Get Fly using from Fx using equation from Johnstone et al. (2020)
     Fly = 10.0**( 3.97 + 0.375 * np.log10(StarState['Fx']) )

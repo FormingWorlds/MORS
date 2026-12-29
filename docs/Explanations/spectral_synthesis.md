@@ -13,7 +13,7 @@ The short answer: MORS starts from the spectrum of the star today. At each wavel
 - **Evolution track**: the effective temperature $T$ (in K), the radius $R$, the surface gravity $g$ and the total luminosity $L$ of the star against its age. $\log_{10} g$ takes $g$ in cm s$^{-2}$. MORS has 2 sets of tracks. The Spada tracks of Spada et al. (2013)[^cite-spada2013] have X-ray and extreme-ultraviolet light. The Baraffe tracks of Baraffe et al. (2015)[^cite-baraffe2015] do not.
 - **PHOENIX**: a library of model spectra $S(\lambda; T, g)$ at the surface of a star, from Husser et al. (2013)[^cite-husser2013].
 - **Composition**: \[Fe/H\] is the abundance of iron relative to hydrogen, and \[α/M\] that of the alpha elements (such as oxygen, magnesium and silicon) relative to iron. Both are base-10 logarithms of the ratio to the Sun. Husser et al. (2013) write the second one as \[α/Fe\].
-- **Bands**: X-ray (below 12.5 nm), EUV1 (12.5 to 32 nm) and EUV2 (32 to 92 nm). EUV means extreme ultraviolet. The luminosities of the Spada track have slightly other limits: X-ray 0.517 to 12.4 nm, EUV1 10 to 36 nm and EUV2 36 to 92 nm.
+- **Bands**: X-ray (below 12.5 nm), EUV1 (12.5 to 32 nm) and EUV2 (32 to 92 nm). EUV means extreme ultraviolet. The luminosities of the Spada track have slightly different limits: X-ray 0.517 to 12.4 nm, EUV1 10 to 36 nm and EUV2 36 to 92 nm.
 
 ## How the spectrum is made
 
