@@ -61,7 +61,7 @@ With a PROTEUS version that requires a MORS version later than 26.10.6, MORS mak
 ## Common pitfalls
 
 - **Both `rot_pcntle` and `rot_period` set.** Setting both to a value is rejected for any tracks (including Baraffe). Because `rot_pcntle` defaults to 50, leaving both keys out is accepted and gives the median rotator; the "neither set" error appears only if you null `rot_pcntle` without setting `rot_period`.
-- **`age_now` missing or non-positive.** The current stellar age must be greater than zero; it is given in Gyr.
+- **`age_now` zero or negative.** The current stellar age, in Gyr, must be greater than zero. Without this key PROTEUS uses the age of the Sun, 4.567 Gyr.
 - **Expecting XUV from Baraffe tracks.** Baraffe tracks provide no XUV; the XUV instellation is set to zero. Use Spada tracks for escape-driving XUV.
 - **Mass outside the track range.** The mass is clipped with a warning, so the simulated star may differ from the configured one. Check the log if the star mass is near a track limit.
 

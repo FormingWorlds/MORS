@@ -50,7 +50,7 @@ For very rapidly rotating stars approaching breakup, wind mass loss is enhanced 
 
 $$f(\Omega_\mathrm{env}) = \begin{cases} 1 & x \leq 0.1 \\ 0.93\,(1.01 - x)^{-0.43}\,e^{0.31 x^{7.5}} & \text{otherwise} \end{cases} \tag{8}$$
 
-where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
+where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. The second expression has no real value above $x = 1.01$, so MORS uses a polynomial fit from $x = 1.009$. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
 
 $$\Omega_\mathrm{break} = \left(\frac{2}{3}\right)^{3/2} \left(\frac{G M_\star}{R_\star^3}\right)^{1/2} \tag{9}$$
 
@@ -84,7 +84,14 @@ As the radiative core grows during the pre-main sequence, material from the enve
 
 $$\tau_\mathrm{cg} = -\frac{2}{3} R_\mathrm{core}^2\,\Omega_\mathrm{env}\,\frac{dM_\mathrm{core}}{dt} \tag{13}$$
 
-where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. Johnstone et al. (2021)[^cite-johnstone2021] replace it by $\Omega_\mathrm{core}$ when the core shrinks, which speeds up the surface for some Myr. In stars with median rotation, their rule raises the sum of the X-ray and EUV luminosity by up to 13 % at 1 $M_\odot$ (near 40 Myr) and 62 % at 1.2 $M_\odot$ (near 23 Myr); summed from 10 to 110 Myr, it raises the emitted light by 1.0 % and 2.9 %.
+where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. So do the tracks that Johnstone et al. published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)). The text after Eq. 13 of their paper[^cite-johnstone2021] differs: it replaces $\Omega_\mathrm{env}$ by $\Omega_\mathrm{core}$ when the core shrinks. That rule speeds up the surface and raises the sum of the X-ray and EUV luminosity for some Myr. For stars with median rotation, the difference to MORS between 10 and 110 Myr is:
+
+| Mass ($M_\odot$) | Largest difference | Age of the largest difference | Time above 5 % | Light summed from 10 to 110 Myr |
+|---|---|---|---|---|
+| 0.80 | 3 % | 68 Myr | none | 0.5 % |
+| 1.00 | 13 % | 39 Myr | 11 Myr | 1.0 % |
+| 1.13 | 26 % | 28 Myr | 10 Myr | 1.3 % |
+| 1.20 | 62 % | 23 Myr | 11 Myr | 2.9 % |
 
 ---
 
@@ -132,7 +139,7 @@ This resolves the rapid early evolution without the overhead of adaptive step-si
 
 ### Fitting an initial rotation rate
 
-When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value. It stops when the rate at the given age agrees to a relative tolerance of $10^{-5}$ (`params['toleranceFit']`), or when the range of initial rates that is left is narrower than this tolerance. In the second case the rate can still be off by a few per cent: a 1 $M_\odot$ star with 20 $\Omega_\odot$ at 4 Myr gets 19.4 $\Omega_\odot$. Check the result with `star.Value(Age, 'OmegaEnv')`.
+When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value. It stops when the rate at the given age agrees to a relative tolerance of $10^{-5}$ (`params['toleranceFit']`), or when the range of initial rates that is left is narrower than this tolerance. In the second case the rate can still be off, for example by 3 % for a 1 $M_\odot$ star with 20 $\Omega_\odot$ at 4 Myr, which gets 19.4 $\Omega_\odot$. Check the result with `star.Value(Age, 'OmegaEnv')`.
 
 ---
 

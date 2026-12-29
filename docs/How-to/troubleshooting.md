@@ -90,15 +90,15 @@ mors download spada
 mors download baraffe
 ```
 
-You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again:
+You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again. The commands stop when `FWL_DATA` is not set; `mors env` then prints the directory that MORS uses:
 
 ```sh
-rm -rf $FWL_DATA/star/tracks/spada_2013
+rm -rf "${FWL_DATA:?}/star/tracks/spada_2013"
 mors download spada
 ```
 
 ```sh
-rm -rf $FWL_DATA/star/tracks/baraffe_2015
+rm -rf "${FWL_DATA:?}/star/tracks/baraffe_2015"
 mors download baraffe
 ```
 
@@ -149,7 +149,7 @@ DownloadEvolutionTracks("Spada")   # or "Baraffe", or "" for both
 - `stellar mass cannot be less than lower limit of 0.1 Msun`
 - `stellar mass cannot be greater than upper limit of 1.25 Msun`
 
-**Cause:** MORS only supports stellar masses in the range **0.1 – 1.25 Msun**, set by `MstarMin = 0.1` and `MstarMax = 1.25` in `star.py`. Passing a value outside this range raises an exception immediately.
+**Cause:** A `Star` needs a mass from **0.1 to 1.25 Msun**, the range of the Spada tracks (`MstarMin` and `MstarMax` in `star.py`). The Baraffe tracks cover 0.01 to 1.40 Msun, but they have no rotation, X-ray or extreme-ultraviolet model ([Baraffe tracks](track_quantities.md#baraffe-tracks)).
 
 **Fix:** Ensure your stellar mass is within the supported range before creating a `Star`:
 

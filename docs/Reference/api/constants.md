@@ -48,7 +48,7 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `Msun` | $1.99 \times 10^{33}$ | g |
 | `Mproton` | $1.6726219 \times 10^{-24}$ | g |
 | `Melec` | $9.10938356 \times 10^{-28}$ | g |
-| `Msunyr_` | $\dot{M}_\odot\,\mathrm{yr}^{-1}$ | $\mathrm{g\,s}^{-1}$ |
+| `Msunyr_` | $1\,M_\odot\,\mathrm{yr}^{-1} = 6.306 \times 10^{25}$ | $\mathrm{g\,s}^{-1}$ |
 
 ## Solar quantities
 

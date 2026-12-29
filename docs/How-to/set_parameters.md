@@ -86,7 +86,7 @@ mors.PrintParams(params=my_params)
 
 ## Step 5: Restrict output ages with `AgesOut` (optional)
 
-By default, MORS saves tracks on its internal adaptive age grid. If you only need values at specific ages, pass `AgesOut` to restrict the saved output to those ages:
+By default, MORS saves every time step of its rotation solver. The steps grow with the age of the star ([numerical integration](../Explanations/rotation.md#3-numerical-integration)). If you only need values at specific ages, pass `AgesOut` to restrict the saved output to those ages:
 
 **Single age:**
 

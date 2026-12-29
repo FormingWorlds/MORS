@@ -36,7 +36,7 @@ print(age_active)  # Myr
 Behaviour:
 
 - If the track crosses the threshold multiple times, the **final** crossing age is returned.
-- If the track never drops below the threshold, the **final age** in the track is returned.
+- If the last value of the track is above the threshold, the **last age** in the track is returned.
 - If the track is always below the threshold, `0.0` is returned.
 
 To limit the search to ages below a maximum:
