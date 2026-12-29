@@ -16,6 +16,7 @@ This page collects the most common errors and how to fix them.  If you encounter
 | `stellar mass cannot be less than lower limit of 0.1 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `stellar mass cannot be greater than upper limit of 1.25 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `input age X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
+| `input value X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `input stellar mass X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `must set either Omega or both OmegaEnv and OmegaCore as argument of Star` | [Rotation input errors](#rotation-input-errors) |
 | `cannot set OmegaEnv and OmegaCore when Omega is set as argument of Star` | [Rotation input errors](#rotation-input-errors) |
@@ -90,15 +91,15 @@ mors download spada
 mors download baraffe
 ```
 
-You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again. The commands stop when `FWL_DATA` is not set; `mors env` then prints the directory that MORS uses:
+You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again. When `FWL_DATA` is not set, the first command stops and the download does not start; `mors env` then prints the directory that MORS uses:
 
 ```sh
-rm -rf "${FWL_DATA:?}/star/tracks/spada_2013"
+rm -rf "${FWL_DATA:?}/star/tracks/spada_2013" &&
 mors download spada
 ```
 
 ```sh
-rm -rf "${FWL_DATA:?}/star/tracks/baraffe_2015"
+rm -rf "${FWL_DATA:?}/star/tracks/baraffe_2015" &&
 mors download baraffe
 ```
 
@@ -163,11 +164,11 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 
 ---
 
-### `input age X is not within limits of Y to Z`
+### `input age X is not within limits of Y to Z` or `input value X ...`
 
-**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. The tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
+**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends. A `Star` above 1.2 M☉ stops with the first message and the age 5000.0 when you create it with the default parameters: MORS takes the habitable zone at 5000 Myr, after the end of the track.
 
-**Fix:** Use an age between the 2 limits in the message. For a `Star`, print them before the query:
+**Fix:** Use an age between the 2 limits in the message. Above 1.2 M☉, give an age for the habitable zone inside the track: `mors.Star(Mstar=1.22, Omega=1.0, params=mors.NewParams(AgeHZ=4900.0))`. For the ages of a `Star`, print the limits before the query:
 
 ```python
 print(star.AgeTrack[0], star.AgeTrack[-1])  # start and end ages in Myr
@@ -261,7 +262,7 @@ These errors are raised by `rotevo.FitRotation` when MORS tries to find the init
 
 ### `input rotation rate in valid range for mass and age but solver was unable to fit track`
 
-**Cause:** The requested rotation is within the fittable range but the bisection solver failed to converge within `params['nStepMaxFit']` = 1000 steps to within the tolerance `params['toleranceFit']` = 1 × 10⁻⁵. This is rare in normal use.
+**Cause:** The requested rotation is within the fittable range but the bisection solver failed to converge within `params['nStepMaxFit']` = 1000 steps to within the tolerance `params['toleranceFit']` = 1 × 10⁻⁵. With the default parameters the search ends after fewer than 30 steps, so this needs another value of one of them.
 
 **Fix:** If you hit this, try relaxing the tolerance or increasing the step limit via a custom parameter dictionary:
 
@@ -383,4 +384,4 @@ from mors.logs import setup_logger
 log = setup_logger("DEBUG")
 ```
 
-At this level, MORS reports which star of a cluster it loads and which spectra it reads and writes. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.
+At this level, MORS reports which star of a cluster it loads, and when it reads or writes a spectrum file. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.

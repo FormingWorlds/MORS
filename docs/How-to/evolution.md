@@ -53,7 +53,7 @@ star = mors.Star(Mstar=1.0, Age=100.0, Omega=10.0)
 ```
 
 !!! warning
-    Option D will raise an exception if the requested rotation rate is outside the range achievable for that mass and age (below the slowest or above the fastest possible track). At 100 Myr, a star of 1 M☉ can have about 0.344 to 42 times the solar rate. See [Rotation fitting errors](troubleshooting.md#rotation-fitting-errors) for the specific error messages.
+    Option D will raise an exception if the requested rotation rate is outside the range achievable for that mass and age (below the slowest or above the fastest possible track). The fit tries initial rates from 0.1 to 50 times the solar rate (`Omega0FitMin` and `Omega0FitMax`), so at 100 Myr it can reach about 0.344 to 42 times the solar rate for a star of 1 M☉. The rate of the star can differ a little from the requested one, here 9.93 for 10: check it with `star.Value(100.0, 'OmegaEnv')`. See [Rotation fitting errors](troubleshooting.md#rotation-fitting-errors) for the specific error messages.
 
 ---
 

@@ -776,7 +776,7 @@ def Leuv(Mstar=None,Age=None,Omega=None,OmegaEnv=None,Prot=None,band=0,params=pa
     return -1
 
 def _EUV1(StarState,params=params.paramsDefault):
-    """Takes star state, returns Leuv1 in erg s^-1, Feuv in erg s^-1 cm^-2, and Reuv (10-36 nm)."""
+    """Takes star state, returns Leuv1 in erg s^-1, Feuv1 in erg s^-1 cm^-2, and Reuv1 (10-36 nm)."""
 
     # Get Feuv from Fx using equation from Johnstone et al. (2020)
     Feuv1 = 10.0**( 2.04 + 0.681 * np.log10(StarState['Fx']) )

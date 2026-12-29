@@ -58,8 +58,8 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `LbolSun_SI` | $3.828 \times 10^{26}$ | W | Solar bolometric luminosity (SI) |
 | `AgeSun` | $4567.0$ | Myr | Solar age |
 | `OmegaSun` | $2.67 \times 10^{-6}$ | $\mathrm{rad\,s}^{-1}$ | Solar rotation rate |
-| `ProtSun` | $2\pi / \Omega_\odot$ | days | Solar rotation period |
-| `tauConvSun` | $28.436$ | days | Solar convective turnover time (Spada et al. 2013) |
+| `ProtSun` | $2\pi / \Omega_\odot = 27.24$ | days | Solar rotation period |
+| `tauConvSun` | $28.436$ | days | Solar convective turnover time from Spada et al. (2013)[^cite-spada2013] |
 | `RoSun` | $P_{\mathrm{rot},\odot} / \tau_\odot$ | — | Solar Rossby number |
 
 ## Physical constants
@@ -72,3 +72,5 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `h_SI` | $6.626075540 \times 10^{-34}$ | $\mathrm{J\,s}$ | Planck constant |
 | `c_SI` | $2.99792458 \times 10^{8}$ | $\mathrm{m\,s}^{-1}$ | Speed of light |
 | `k_SI` | $1.38065812 \times 10^{-23}$ | $\mathrm{J\,K}^{-1}$ | Boltzmann constant (SI) |
+
+[^cite-spada2013]: F. Spada, P. Demarque, Y.-C. Kim, A. Sills, *[The Radius Discrepancy in Low-mass Stars: Single versus Binaries](https://doi.org/10.1088/0004-637X/776/2/87)*, The Astrophysical Journal, 776, 87, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...776...87S/abstract).

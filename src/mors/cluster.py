@@ -273,8 +273,8 @@ class Cluster:
 
         Returns
         ----------
-        AgeActive : float
-            Activity lifetime in Myr.
+        AgeActive : numpy.ndarray
+            Activity lifetime of each star in Myr.
 
         """
 
