@@ -84,7 +84,7 @@ As the radiative core grows during the pre-main sequence, material from the enve
 
 $$\tau_\mathrm{cg} = -\frac{2}{3} R_\mathrm{core}^2\,\Omega_\mathrm{env}\,\frac{dM_\mathrm{core}}{dt} \tag{13}$$
 
-where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. Johnstone et al. (2021)[^cite-johnstone2021] replace it by $\Omega_\mathrm{core}$ when the core shrinks, which changes the sum of the X-ray and EUV luminosity of the 3 test stars by at most 5.4 % and the surface rotation by at most 29 %, both near 40 Myr.
+where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. Johnstone et al. (2021)[^cite-johnstone2021] replace it by $\Omega_\mathrm{core}$ when the core shrinks, which speeds up the surface for some Myr. In stars with median rotation, their rule raises the sum of the X-ray and EUV luminosity by up to 13 % at 1 $M_\odot$ (near 40 Myr) and 62 % at 1.2 $M_\odot$ (near 23 Myr); summed from 10 to 110 Myr, it raises the emitted light by 1.0 % and 2.9 %.
 
 ---
 
