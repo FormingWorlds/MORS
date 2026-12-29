@@ -170,8 +170,11 @@ class TestXrayRegimes:
         rx_sat=st.floats(1e-7, 1e-1),
         beta1=st.floats(-4.0, 1.0),
         beta2=st.floats(-4.0, 1.0),
+        radius=st.floats(0.1, 3.0),
     )
-    def test_xray_branches_meet_at_the_saturation_threshold(self, ro_sat, rx_sat, beta1, beta2):
+    def test_xray_branches_meet_at_the_saturation_threshold(
+        self, ro_sat, rx_sat, beta1, beta2, radius
+    ):
         """For any threshold, ratio and 2 exponents, both branches start from the saturation point.
 
         The ratio at half and at twice the threshold follows from the exponent of its own
@@ -182,7 +185,7 @@ class TestXrayRegimes:
         )
 
         def ratio(rossby):
-            state = _plausible_starstate() | {'Ro': rossby}
+            state = _plausible_starstate() | {'Ro': rossby, 'Rstar': radius}
             lx, fx, rx = pm._Xray(state, params=params)
             assert_allclose(lx, state['Lbol'] * rx, rtol=1e-12)
             assert_allclose(
@@ -195,6 +198,7 @@ class TestXrayRegimes:
         assert_allclose(ratio(0.5 * ro_sat), rx_sat * 0.5**beta1, rtol=1e-9)
         assert_allclose(ratio(2.0 * ro_sat), rx_sat * 2.0**beta2, rtol=1e-9)
 
+    @pytest.mark.physics_invariant
     @pytest.mark.parametrize('rossby, beta', [(0.01, -0.135), (0.5, -1.889)])
     def test_default_xray_law_keeps_every_bit(self, rossby, beta):
         """The default law is C * Ro^beta with C = Rx_sat / Ro_sat^beta, in every bit.
@@ -214,7 +218,8 @@ class TestXrayRegimes:
         kept = {'C1Xray': 5.135e-4 / 0.0605**-0.135, 'C2Xray': 5.135e-4 / 0.0605**-1.889}
         for own in ({}, {'RxSatXray': 1e-3, 'beta2Xray': -2.5}):
             params = parameters.NewParams(**own)
-            assert pm._Xray(state, params=params | kept) == pm._Xray(state, params=params)
+            for old in (kept, *({name: value} for name, value in kept.items())):
+                assert pm._Xray(state, params=params | old) == pm._Xray(state, params=params)
             assert pm._Xray(state, params=params)[2] > 0.0
 
     @pytest.mark.parametrize(
@@ -222,7 +227,10 @@ class TestXrayRegimes:
         [('RoSatXray', v) for v in (0.0, -0.1, np.nan, np.inf)]
         + [('RxSatXray', v) for v in (0.0, -0.1, np.nan, 1.0, 2.0, np.inf)]
         + [(n, v) for n in ('beta1Xray', 'beta2Xray') for v in (np.nan, np.inf, -np.inf)]
-        + [(n, v) for n in ('C1Xray', 'C2Xray') for v in (1.0e-3, np.nan)],
+        + [(n, v) for n in ('C1Xray', 'C2Xray') for v in (1.0e-3, np.nan)]
+        # 1e-11 away from the coefficient of the default law
+        + [('C1Xray', 5.135e-4 / 0.0605**-0.135 * (1.0 + 1e-11))]
+        + [('C2Xray', 5.135e-4 / 0.0605**-1.889 * (1.0 - 1e-11))],
     )
     @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
     def test_xray_law_refuses_a_value_without_meaning(self, name, value, rossby):

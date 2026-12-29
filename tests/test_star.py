@@ -520,15 +520,16 @@ def test_star_from_age_rejects_unreachable_rotation():
 @pytest.mark.physics_invariant
 @pytest.mark.parametrize(
     'age, start_rates',
-    [(1.0, (0.1, 50.0)), (100.0, (0.1, 50.0)), (4567.0, (0.1, 50.0)), (100.0, (10.0, 10.01))],
+    [(1.0, (0.1, 50.0)), (100.0, (0.1, 50.0)), (4567.0, (0.1, 50.0)), (4567.0, (49.99, 50.0))],
     ids=['start', 'young', 'solar-age', 'narrow'],
 )
 def test_star_from_age_names_the_rates_it_can_have(age, start_rates):
     """The message on a rate out of range names the slowest and the fastest rate, and both work.
 
     They are the rates at that age of stars that start with the limits of the rotation fit, on
-    the Spada track of 1 solar mass. The start age of a direct fit, ``AgeMinFit``, does not
-    change the star, which starts at 1 Myr.
+    the Spada track of 1 solar mass, in every digit: 6 digits exchange the 2 rates of a narrow
+    range. The start age of a direct fit, ``AgeMinFit``, does not change the star, which starts
+    at 1 Myr.
     """
     mors.DownloadEvolutionTracks('Spada')
     params = mors.NewParams(
@@ -539,18 +540,19 @@ def test_star_from_age_names_the_rates_it_can_have(age, start_rates):
         with pytest.raises(Exception, match=f'too {word}') as error:
             mors.Star(Mstar=1.0, Age=age, Omega=omega, params=params)
         limits[word] = re.search(
-            rf'rates of {start_rates[0]:g} to {start_rates[1]:g} OmegaSun '
+            r'rates of ([0-9.]+) to ([0-9.]+) OmegaSun '
             rf'give ([0-9.]+) to ([0-9.]+) OmegaSun at {age} Myr',
             str(error.value),
-        )
-    slowest, fastest = (float(rate) for rate in limits['low'].groups())
-    assert limits['high'].groups() == limits['low'].groups()
+        ).groups()
+    *start, slowest, fastest = (float(rate) for rate in limits['low'])
+    assert limits['high'] == limits['low'] and start == list(start_rates)
     ends = [
         rotevo.EvolveRotation(Mstar=1.0, Omega0=rate, AgeMin=1.0, AgeMax=age)['OmegaEnv'][-1]
         for rate in start_rates
     ]
-    assert ends[0] <= slowest < fastest <= ends[1]
-    assert_allclose([slowest, fastest], ends, rtol=2e-5)  # 6 digits
+    assert slowest < fastest and [slowest, fastest] == ends
+    if age == 100.0:  # the published Spada track with the default torques
+        assert_allclose([slowest, fastest], [0.34393, 42.050], rtol=1e-4)
     for omega in (slowest, fastest):
         star = mors.Star(Mstar=1.0, Age=age, Omega=omega, AgesOut=age, params=params)
         # 1e-5 is the tolerance of the fit

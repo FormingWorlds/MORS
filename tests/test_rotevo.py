@@ -884,6 +884,7 @@ def test_fitrotation_starts_at_the_requested_age(age_min, omega):
     assert_allclose(omega0, omega * np.exp((1000.0 - age_min) / 1000.0), rtol=3e-5)
 
 
+@pytest.mark.physics_invariant
 def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
     """Without ``AgeMin`` the fit starts at ``AgeMinFit``."""
     monkeypatch.setattr(rotevo, 'EvolveRotation', _exponential_track)
@@ -903,6 +904,8 @@ def test_fitrotation_refuses_an_age_or_a_rate_without_meaning(monkeypatch):
     assert rotevo.FitRotation(**star) > 0.0
     with pytest.raises(Exception, match='argument Age must be set'):
         rotevo.FitRotation(**star | {'Age': None})
+    with pytest.raises(Exception, match='argument Age must be set'):
+        rotevo.FitRotation(Mstar=1.0, Omega=5.0, StarEvo=FakeStarEvo())
     for age_min in (1000.1, np.inf):
         with pytest.raises(ValueError, match='must be at least'):
             rotevo.FitRotation(**star, AgeMin=age_min)
