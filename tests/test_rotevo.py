@@ -900,7 +900,13 @@ def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
     for age_min in (1000.1, np.inf):
         with pytest.raises(ValueError, match='must be at least'):
             rotevo.FitRotation(**star, AgeMin=age_min)
-    for ages in ({'AgeMin': np.nan}, {'AgeMin': -1.0}, {'Age': np.nan}):
+    for ages in (
+        {'AgeMin': np.nan},
+        {'AgeMin': -1.0},
+        {'AgeMin': 0.0},
+        {'Age': np.nan},
+        {'Age': None, 'AgeMin': np.inf},
+    ):
         with pytest.raises(ValueError, match='finite'):
             rotevo.FitRotation(**star | ages)
 
@@ -917,6 +923,27 @@ def test_fitrotation_judges_the_range_from_the_requested_age(monkeypatch):
     assert rotevo.FitRotation(**star, Omega=0.05) == -1
     assert rotevo.FitRotation(**star, Omega=31.0) == -2
     assert_allclose(rotevo.FitRotation(**star, Omega=25.0), 25.0 * np.exp(0.5), rtol=3e-5)
+    # A star measured at its start keeps the measured rate
+    at_start = rotevo.FitRotation(**star | {'AgeMin': 1000.0}, Omega=25.0)
+    assert_allclose(at_start, 25.0, rtol=3e-5)
+
+
+def test_fitrotation_gives_its_parameters_to_every_track(monkeypatch):
+    """The 2 tracks that set the range and all tracks of the search use the given parameters."""
+    used = []
+
+    def track(params=None, **kwargs):
+        used.append(params)
+        return _exponential_track(**kwargs)
+
+    monkeypatch.setattr(rotevo, 'EvolveRotation', track)
+    params = parameters.NewParams(aMdot=-1.0)
+    omega0 = rotevo.FitRotation(
+        Mstar=1.0, Age=1000.0, Omega=5.0, AgeMin=500.0, params=params, StarEvo=FakeStarEvo()
+    )
+    assert_allclose(omega0, 5.0 * np.exp(0.5), rtol=3e-5)
+    assert len(used) > 2
+    assert all(p is params for p in used)
 
 
 def test_fitrotation_converges_on_bracket_collapse(monkeypatch):
