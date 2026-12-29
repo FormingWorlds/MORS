@@ -86,12 +86,12 @@ $$\tau_\mathrm{cg} = -\frac{2}{3} R_\mathrm{core}^2\,\Omega_\mathrm{env}\,\frac{
 
 where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. So do the tracks that Johnstone et al. published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)). The text after Eq. 13 of their paper[^cite-johnstone2021] differs: it replaces $\Omega_\mathrm{env}$ by $\Omega_\mathrm{core}$ when the core shrinks. That rule speeds up the surface and raises the sum of the X-ray and EUV luminosity for some Myr. For stars with median rotation, the difference to MORS between 10 and 110 Myr is:
 
-| Mass ($M_\odot$) | Largest difference | Age of the largest difference | Time above 5 % | Light summed from 10 to 110 Myr |
+| Mass | Largest difference | Age of the largest difference | Time above 5 % | Light summed from 10 to 110 Myr |
 |---|---|---|---|---|
-| 0.80 | 3 % | 68 Myr | none | 0.5 % |
-| 1.00 | 13 % | 39 Myr | 11 Myr | 1.0 % |
-| 1.13 | 26 % | 28 Myr | 10 Myr | 1.3 % |
-| 1.20 | 62 % | 23 Myr | 11 Myr | 2.9 % |
+| 0.80 $M_\odot$ | 3 % | 68 Myr | none | 0.5 % |
+| 1.00 $M_\odot$ | 13 % | 39 Myr | 11 Myr | 1.0 % |
+| 1.13 $M_\odot$ | 26 % | 28 Myr | 10 Myr | 1.3 % |
+| 1.20 $M_\odot$ | 62 % | 23 Myr | 11 Myr | 2.9 % |
 
 ---
 
