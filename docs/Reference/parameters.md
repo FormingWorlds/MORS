@@ -59,7 +59,7 @@ star = mors.Star(Mstar=1.0, Omega=1.0, params=my_params)
 | `aMdot` | $-1.7591$ | Power-law index on $Ro$ in $\dot{M}$ relation |
 | `bMdot` | $0.6494$ | Power-law index on $M_\star$ in $\dot{M}$ relation |
 | `RoSatMdot` | $0.0605$ | Saturation Rossby number for $\dot{M}$ |
-| `fracBreakThreshold` | $0.1$ | Fraction of $\Omega_\mathrm{break}$ at which magnetocentrifugal enhancement begins, in a direct call of `physicalmodel.MdotFactor`; a `Star` always uses 0.1 |
+| `fracBreakThreshold` | $0.1$ | Fraction of $\Omega_\mathrm{break}$ at which magnetocentrifugal enhancement begins |
 
 ## Core–envelope coupling
 

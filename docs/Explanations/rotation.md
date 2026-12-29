@@ -50,7 +50,7 @@ For very rapidly rotating stars approaching breakup, wind mass loss is enhanced 
 
 $$f(\Omega_\mathrm{env}) = \begin{cases} 1 & x \leq 0.1 \\ 0.93\,(1.01 - x)^{-0.43}\,e^{0.31 x^{7.5}} & 0.1 < x < 1.009 \end{cases} \tag{8}$$
 
-where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. The second expression goes to infinity at $x = 1.01$, so MORS uses a polynomial fit from $x = 1.009$. The factor falls from 25 to 11 where the fit starts. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
+where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. The second expression goes to infinity at $x = 1.01$, so MORS uses a polynomial fit from $x = 1.009$. The factor falls from 25 to 11 where the fit starts. From $x = 0.1$ to 0.165 the first expression is below 1, so it lowers the mass loss there, by at most 3 %. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
 
 $$\Omega_\mathrm{break} = \left(\frac{2}{3}\right)^{3/2} \left(\frac{G M_\star}{R_\star^3}\right)^{1/2} \tag{9}$$
 
@@ -74,7 +74,7 @@ $$t_\mathrm{ce} = a_\mathrm{ce}\,\Omega_\mathrm{env}^{b_\mathrm{ce}} \left(\frac
 
 with $a_\mathrm{ce} = 25.6015$, $b_\mathrm{ce} = -3.4817 \times 10^{-2}$, $c_\mathrm{ce} = -0.4476$ (in Myr, with $\Omega_\mathrm{env}$ in units of $\Omega_\odot$). `params['timeCEmin']` is a lower limit on $t_\mathrm{ce}$ (0 Myr by default).
 
-Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. The coupling times in the tracks that they published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)) follow that difference, not the MORS law. The effect on the light is small. In a scan of star masses from 0.35 to 1.25 $M_\odot$ between 10 Myr and 5 Gyr, or the end of the track, the difference changes the X-ray luminosity by up to about 2 % and the extreme-ultraviolet luminosity by up to about 1.4 % for slow and median rotators (5th and 50th percentile). For fast rotators (95th percentile), the changes reach about 7 % and 5 %, near 1.05 $M_\odot$. Below 0.35 $M_\odot$ the core and the envelope rotate together, so there is no change.
+Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. The coupling times in the tracks that they published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)) follow that difference, not the MORS law. The effect on the light is small. In a scan of star masses from 0.35 to 1.25 $M_\odot$ between 10 Myr and 5 Gyr (or the end of the track, if that is earlier), the difference changes the X-ray luminosity by up to about 2 % and the extreme-ultraviolet luminosity by up to about 1.4 % for slow and median rotators (5th and 50th percentile). For fast rotators (95th percentile), the changes reach about 7 % and 5 %, near 1.05 $M_\odot$. Below 0.35 $M_\odot$ MORS sets the coupling torque to 0, so there is no change.
 
 ---
 
@@ -84,9 +84,9 @@ As the radiative core grows during the pre-main sequence, material from the enve
 
 $$\tau_\mathrm{cg} = -\frac{2}{3} R_\mathrm{core}^2\,\Omega_\mathrm{env}\,\frac{dM_\mathrm{core}}{dt} \tag{13}$$
 
-where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. So do the tracks that Johnstone et al. published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)). The text after Eq. 13 of their paper[^cite-johnstone2021] differs: it replaces $\Omega_\mathrm{env}$ by $\Omega_\mathrm{core}$ when the core shrinks. At that age the core rotates faster than the envelope, so that rule speeds up the surface and raises the sum of the X-ray and EUV luminosity for some 10 Myr. For stars with median rotation, the increase against MORS between 10 and 110 Myr is, with an output age every 0.1 Myr:
+where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS uses $\Omega_\mathrm{env}$ for a growing and for a shrinking core. So do the tracks that Johnstone et al. (2021)[^cite-johnstone2021] published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)). The text after Eq. 13 of their paper differs: it replaces $\Omega_\mathrm{env}$ by $\Omega_\mathrm{core}$ when the core shrinks. While it shrinks, the core rotates faster than the envelope, so that rule speeds up the surface and raises the luminosity in X-rays and EUV together for some 10 Myr. The table gives this increase against MORS for stars with median rotation, from tracks between 10 and 110 Myr with an output age every 0.1 Myr:
 
-| Mass | Largest increase | Age of the largest increase | Time above 5 % | Increase of the light summed from 10 to 110 Myr |
+| Mass | Largest increase | Age of the largest increase | Time above 5 % | Increase of the X-ray and EUV energy emitted from 10 to 110 Myr |
 |---|---|---|---|---|
 | 0.80 $M_\odot$ | 3.5 % | 68 Myr | none | 0.6 % |
 | 1.00 $M_\odot$ | 13 % | 39 Myr | 11 Myr | 1.0 % |
@@ -94,7 +94,7 @@ where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS
 | 1.15 $M_\odot$ | 44 % | 26 Myr | 11 Myr | 2.2 % |
 | 1.20 $M_\odot$ | 62 % | 23 Myr | 11 Myr | 2.9 % |
 
-For a fast rotator (95th percentile) of 1.20 $M_\odot$ the largest increase is 128 %, and the summed light increases by 3.7 %.
+For a fast rotator (95th percentile) of 1.20 $M_\odot$ the largest increase is 128 %, and the emitted energy increases by 3.7 %.
 
 ---
 
@@ -142,7 +142,7 @@ This resolves the rapid early evolution without the overhead of adaptive step-si
 
 ### Fitting an initial rotation rate
 
-When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value. It stops when the rate at the given age agrees to a relative tolerance of $10^{-5}$ (`params['toleranceFit']`), or when the relative width of the range of initial rates that is left is below this tolerance. The rate of the star can still be off for 2 reasons. In the second case, the rate at the given age jumps with the initial rate, because the end of the disk locking moves to another time step: a 1 $M_\odot$ star with 20 $\Omega_\odot$ at 4 Myr gets 19.4 $\Omega_\odot$, 3 % less. And in both cases, `Star` computes the track again with other time steps than the search: a 1 $M_\odot$ star with 10 $\Omega_\odot$ at 20 Myr gets 9.985 $\Omega_\odot$, although the search agreed to $10^{-5}$. Check the result with `star.Value(Age, 'OmegaEnv')`.
+When the user specifies a known surface rotation rate at a known age (rather than an initial rotation rate), `rotevo.FitRotation` performs a bisection search over initial rotation rates $\Omega_0 \in [0.1,\,50]\,\Omega_\odot$ to find the evolutionary track that passes through the observed value. It stops when the rate at the given age agrees to a relative tolerance of $10^{-5}$ (`params['toleranceFit']`), or when the relative width of the range of initial rates that is left is below this tolerance. The rate of the star can still be off for 3 reasons. In the second case, the rate at the given age jumps with the initial rate, because the end of the disk locking moves to another time step: a 1 $M_\odot$ star with 20 $\Omega_\odot$ at 4 Myr gets 19.4 $\Omega_\odot$, 3 % less. In both cases, the last step of the search ends at the given age, but `Star` steps past it and interpolates between 2 steps: a 1 $M_\odot$ star with 10 $\Omega_\odot$ at 20 Myr gets 9.985 $\Omega_\odot$, although the search agreed to $10^{-5}$. The last step of the search can also end up to 0.1 % before the given age: a 1 $M_\odot$ star with 5 $\Omega_\odot$ at 45 Myr gets 4.9993 $\Omega_\odot$, as its search stopped at 44.96 Myr. Check the result with `star.Value(Age, 'OmegaEnv')`.
 
 ---
 

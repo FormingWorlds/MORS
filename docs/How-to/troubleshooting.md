@@ -166,7 +166,7 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 
 ### `input age X is not within limits of Y to Z` or `input value X ...`
 
-**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
+**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition and mixing length, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
 
 **Fix:** Use an age between the 2 limits in the message. For a `Star`, print them before the query:
 
@@ -384,4 +384,4 @@ from mors.logs import setup_logger
 log = setup_logger("DEBUG")
 ```
 
-At this level, MORS reports which star of a cluster it loads, and when it reads or writes a spectrum file. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.
+At this level, MORS reports which star of a cluster it loads, and each call that reads or writes a spectrum in a `.tsv` file. It does not report the PHOENIX files that it reads. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.

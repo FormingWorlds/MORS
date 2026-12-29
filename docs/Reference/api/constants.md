@@ -58,7 +58,7 @@ All constants are defined in `constants.py` in CGS units unless otherwise noted.
 | `LbolSun_SI` | $3.828 \times 10^{26}$ | W | Solar bolometric luminosity (SI) |
 | `AgeSun` | $4567.0$ | Myr | Solar age |
 | `OmegaSun` | $2.67 \times 10^{-6}$ | $\mathrm{rad\,s}^{-1}$ | Solar rotation rate |
-| `ProtSun` | $2\pi / \Omega_\odot = 27.24$ | days | Solar rotation period |
+| `ProtSun` | $2\pi / \Omega_\odot \approx 27.24$ | days | Solar rotation period |
 | `tauConvSun` | $28.436$ | days | Solar convective turnover time from Spada et al. (2013)[^cite-spada2013] |
 | `RoSun` | $P_{\mathrm{rot},\odot} / \tau_\odot$ | — | Solar Rossby number |
 
