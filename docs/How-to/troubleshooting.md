@@ -166,9 +166,9 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 
 ### `input age X is not within limits of Y to Z` or `input value X ...`
 
-**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends. A `Star` above 1.2 M☉ stops with the first message and the age 5000.0 when you create it with the default parameters: MORS takes the habitable zone at 5000 Myr, after the end of the track.
+**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
 
-**Fix:** Use an age between the 2 limits in the message. Above 1.2 M☉, give an age for the habitable zone inside the track: `mors.Star(Mstar=1.22, Omega=1.0, params=mors.NewParams(AgeHZ=4900.0))`. For the ages of a `Star`, print the limits before the query:
+**Fix:** Use an age between the 2 limits in the message. For a `Star`, print them before the query:
 
 ```python
 print(star.AgeTrack[0], star.AgeTrack[-1])  # start and end ages in Myr
