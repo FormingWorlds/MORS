@@ -33,6 +33,10 @@ import mors.constants as const
 import mors.parameters as parameters
 import mors.physicalmodel as pm
 
+pytest.importorskip('hypothesis')
+from hypothesis import example, given  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 
 
@@ -159,6 +163,93 @@ class TestXrayRegimes:
         assert Rx_fast > 5.0 * Rx_slow
         # Luminosity is the bolometric luminosity times the activity ratio.
         assert_allclose(Lx_fast, fast['Lbol'] * Rx_fast, rtol=1e-12)
+
+    @pytest.mark.physics_invariant
+    @given(
+        ro_sat=st.floats(1e-3, 10.0),
+        rx_sat=st.floats(1e-7, 1e-1),
+        beta1=st.floats(-4.0, 1.0),
+        beta2=st.floats(-4.0, 1.0),
+        radius=st.floats(0.1, 3.0),
+    )
+    def test_xray_branches_meet_at_the_saturation_threshold(
+        self, ro_sat, rx_sat, beta1, beta2, radius
+    ):
+        """For any threshold, ratio and 2 exponents, both branches start from the saturation point.
+
+        The ratio at half and at twice the threshold follows from the exponent of its own
+        branch, so exchanged exponents or a jump at the threshold fail.
+        """
+        params = parameters.NewParams(
+            RoSatXray=ro_sat, RxSatXray=rx_sat, beta1Xray=beta1, beta2Xray=beta2
+        )
+
+        def ratio(rossby):
+            state = _plausible_starstate() | {'Ro': rossby, 'Rstar': radius}
+            lx, fx, rx = pm._Xray(state, params=params)
+            assert_allclose(lx, state['Lbol'] * rx, rtol=1e-12)
+            assert_allclose(
+                fx * 4.0 * np.pi * (state['Rstar'] * const.Rsun) ** 2, lx, rtol=1e-12
+            )
+            return rx
+
+        assert_allclose(ratio(ro_sat), rx_sat, rtol=1e-9)
+        assert_allclose(ratio(np.nextafter(ro_sat, 0.0)), rx_sat, rtol=1e-9)
+        assert_allclose(ratio(0.5 * ro_sat), rx_sat * 0.5**beta1, rtol=1e-9)
+        assert_allclose(ratio(2.0 * ro_sat), rx_sat * 2.0**beta2, rtol=1e-9)
+
+    @pytest.mark.physics_invariant
+    @pytest.mark.parametrize('rossby, beta', [(0.01, -0.135), (0.5, -1.889)])
+    def test_default_xray_law_keeps_every_bit(self, rossby, beta):
+        """The default law is C * Ro^beta with C = Rx_sat / Ro_sat^beta, in every bit.
+
+        The equal form Rx_sat * (Ro / Ro_sat)^beta differs in the last digit and would change
+        every stored track.
+        """
+        rx = pm._Xray(_plausible_starstate() | {'Ro': rossby}, params=_default_params())[2]
+        assert float(rx).hex() == float(5.135e-4 / 0.0605**beta * rossby**beta).hex()
+        assert float(rx).hex() != float(5.135e-4 * (rossby / 0.0605) ** beta).hex()
+
+    @pytest.mark.physics_invariant
+    @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
+    def test_xray_law_takes_a_saved_dictionary(self, rossby):
+        """A saved parameter dictionary can hold the 2 coefficients of the default law. They
+        change nothing, and the 4 parameters of the dictionary set the law."""
+        state = _plausible_starstate() | {'Ro': rossby}
+        kept = {'C1Xray': 5.135e-4 / 0.0605**-0.135, 'C2Xray': 5.135e-4 / 0.0605**-1.889}
+        for own in ({}, {'RxSatXray': 1e-3, 'beta2Xray': -2.5}):
+            params = parameters.NewParams(**own)
+            rounded = {name: np.nextafter(value, np.inf) for name, value in kept.items()}
+            for old in (kept, rounded, *({name: value} for name, value in kept.items())):
+                assert pm._Xray(state, params=params | old) == pm._Xray(state, params=params)
+            assert pm._Xray(state, params=params)[2] > 0.0
+
+    @pytest.mark.physics_invariant
+    @pytest.mark.parametrize(
+        'name, value',
+        [('RoSatXray', v) for v in (0.0, -0.1, np.nan, np.inf)]
+        + [('RxSatXray', v) for v in (0.0, -0.1, np.nan, 1.0, 2.0, np.inf)]
+        + [(n, v) for n in ('beta1Xray', 'beta2Xray') for v in (np.nan, np.inf, -np.inf)]
+        + [(n, v) for n in ('C1Xray', 'C2Xray') for v in (1.0e-3, np.nan)]
+        # 1e-11 away from the coefficient of the default law
+        + [('C1Xray', 5.135e-4 / 0.0605**-0.135 * (1.0 + 1e-11))]
+        + [('C2Xray', 5.135e-4 / 0.0605**-1.889 * (1.0 - 1e-11))],
+    )
+    @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
+    def test_xray_law_refuses_a_value_without_meaning(self, name, value, rossby):
+        """A wrong parameter stops with a message for every star, on both branches.
+
+        Wrong are a saturation threshold that is not positive and finite, a saturation ratio
+        that is not between 0 and 1, an exponent that is not finite, and another value for a
+        coefficient that follows from these parameters.
+        """
+        state = _plausible_starstate() | {'Ro': rossby}
+        params = _default_params()
+        assert pm._Xray(state, params=params)[2] > 0.0
+        params[name] = value
+        message = 'delete C1Xray' if name in ('C1Xray', 'C2Xray') else 'between 0 and 1'
+        with pytest.raises(ValueError, match=message):
+            pm._Xray(state, params=params)
 
     @pytest.mark.reference_pinned
     @pytest.mark.physics_invariant
@@ -638,6 +729,34 @@ class TestWindHelpers:
         assert Mdot_on > Mdot_off
 
     @pytest.mark.physics_invariant
+    @given(threshold=st.floats(0.01, 0.99), fraction=st.floats(0.01, 0.99))
+    @example(threshold=0.5, fraction=0.5)
+    def test_mass_loss_uses_the_threshold_of_its_parameters(self, threshold, fraction):
+        """The breakup factor multiplies the wind of a star only above the threshold of its own
+        parameters, given as a fraction of the breakup rotation rate. The star has another mass
+        than radius, so exchanged arguments move its breakup rate by a factor 2.25."""
+        state = {'Ro': 0.01, 'Rstar': 1.2, 'Mstar': 0.8}
+        state['OmegaEnv'] = fraction * pm.OmegaBreak(0.8, 1.2)
+        fraction = state['OmegaEnv'] / pm.OmegaBreak(0.8, 1.2)  # as the code rounds it
+        with_factor = pm._Mdot(state, params=parameters.NewParams(fracBreakThreshold=threshold))
+        without = pm._Mdot(state, params=parameters.NewParams(BreakupMdotIncrease=False))
+        fit = 0.93 * (1.01 - fraction) ** -0.43 * np.exp(0.31 * fraction**7.5)
+        assert without > 0.0
+        assert_allclose(with_factor / without, fit if fraction > threshold else 1.0, rtol=1e-12)
+
+    @pytest.mark.physics_invariant
+    @pytest.mark.parametrize('threshold', [0.0, -0.1, np.nan, np.inf])
+    def test_mass_loss_refuses_a_threshold_that_is_not_positive_and_finite(self, threshold):
+        """A threshold of zero, below zero, undefined or infinite stops with a message."""
+        state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0, 'OmegaEnv': 1.0}
+        assert pm._Mdot(state, params=_default_params()) > 0.0
+        params = parameters.NewParams(fracBreakThreshold=threshold)
+        with pytest.raises(ValueError, match='fracBreakThreshold'):
+            pm._Mdot(state, params=params)
+        with pytest.raises(ValueError, match='fracBreakThreshold'):
+            pm.MdotFactor(1.0, 1.0, 1.0, params=params)
+
+    @pytest.mark.physics_invariant
     def test_breakup_factor_regimes(self):
         """The mass-loss breakup factor is unity when slow and grows near breakup.
 
@@ -901,6 +1020,14 @@ class TestExtendedQuantitiesAndUnits:
         # A filtered call returns only the keys present in the state.
         subset = pm.QuantitiesUnits(StarState={'Mstar': 1.0, 'Lx': 1.0e29})
         assert set(subset.keys()) == {'Mstar', 'Lx'}
+
+    def test_core_radius_has_the_unit_of_its_value(self):
+        """A core of 0.2 solar radii is stored in cm, and the units dictionary says cm."""
+        state = pm.RotationQuantities(
+            Mstar=1.0, Age=100.0, OmegaEnv=5.0, OmegaCore=5.0, StarEvo=FakeStarEvo()
+        )
+        assert_allclose(state['Rcore'], 0.2 * const.Rsun, rtol=1e-12)
+        assert pm.QuantitiesUnits(StarState=state)['Rcore'] == 'cm'
 
     def test_quantities_units_rejects_unknown_quantity(self):
         """A state carrying an unlisted quantity is rejected by the units lookup."""

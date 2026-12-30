@@ -19,6 +19,13 @@ log = logging.getLogger("fwl." + __name__)
 AgeMinDefault = 1.0       # when to start evolution (Myr)
 AgeMaxDefault = 5000.0    # when to end evolution (Myr)
 
+def _FitRange(Mstar,Age,AgeMin,params,StarEvo):
+    """Returns the rates (OmegaSun) at Age (Myr) of 2 stars that start at AgeMin (Myr) with
+    the rates Omega0FitMin and Omega0FitMax."""
+    return [ EvolveRotation(Mstar=Mstar,Omega0=params[limit],AgeMin=AgeMin,AgeMax=Age,
+                            params=params,StarEvo=StarEvo)['OmegaEnv'][-1]
+             for limit in ('Omega0FitMin','Omega0FitMax') ]
+
 def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsDefault,StarEvo=None):
     """Takes stellar mass, age, and surface rotation rate, returns initial rotation rate of star.
 
@@ -39,7 +46,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     Omega : float
         Rotation rate in OmegaSun (=2.67e-6 rad/s).
     AgeMin : float , optional
-        Starting age (default = 1 Myr).
+        Starting age in Myr, not after Age (default = AgeMinFit in the parameters). The star starts at this
+        age with its core and envelope at the same rate.
     params : dict , optional
         Parameters to determine behavior of code (default given in parameters.py).
     StarEvo : mors.stellarevo.StarEvo
@@ -62,9 +70,15 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     if Omega is None:
         raise Exception("argument Omega must be set in call to function")
 
+    # Make sure age is set
+    if Age is None:
+        raise Exception("argument Age must be set in call to function")
+
     # Make sure AgeMin is set
     if AgeMin is None:
         AgeMin = params['AgeMinFit']
+    if Age < AgeMin:
+        raise ValueError(f'Age = {Age} Myr must be at least {AgeMin} Myr to fit the rotation')
 
     # If an instance of the StarEvo class is not input, load it with defaults
     if StarEvo is None:
@@ -75,20 +89,21 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
 
     #---------------------------------------------------------------------
 
+    # The fit would find a start rate also for an age or a rate that is not a number
+    if not ( 0.0 < AgeMin < np.inf and np.isfinite(Age) and np.isfinite(Omega) ):
+        raise ValueError(f'Age = {Age}, AgeMin = {AgeMin} and Omega = {Omega} must be finite, and AgeMin positive')
+
     # First thing to be checked is if the model can actually fit this rotation rate at this age since
     # we have defined minimum and maximum initial rotation rates in the parameters, given by
 
     # Set starting Omega0Min and Omega0Max for fitting
     Omega0Min = params['Omega0FitMin']
     Omega0Max = params['Omega0FitMax']
+    if not 0.0 < Omega0Min < Omega0Max < np.inf:
+        raise ValueError('Omega0FitMin and Omega0FitMax must be positive, finite and in this order')
 
-    # Get minimum rotation rate at Age corresponding to Omega0Min
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Min,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
-    OmegaMin = Tracks['OmegaEnv'][-1]
-
-    # Get maximum rotation rate at Age corresponding to Omega0Max
-    Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Max,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
-    OmegaMax = Tracks['OmegaEnv'][-1]
+    # Get minimum and maximum rotation rates at Age corresponding to Omega0Min and Omega0Max
+    OmegaMin , OmegaMax = _FitRange(Mstar,Age,AgeMin,params,StarEvo)
 
     # Check that Omega is between OmegaMin and OmegaMax
     if ( Omega < OmegaMin ):
@@ -108,7 +123,7 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
         Omega0Mid = 0.5 * ( Omega0Min + Omega0Max )
 
         # Get rotation at mid spot
-        Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Mid,AgeMin=params['AgeMinFit'],AgeMax=Age,params=params,StarEvo=StarEvo)
+        Tracks = EvolveRotation(Mstar=Mstar,Omega0=Omega0Mid,AgeMin=AgeMin,AgeMax=Age,params=params,StarEvo=StarEvo)
         OmegaMid = Tracks['OmegaEnv'][-1]
 
         # Check if OmegaMid is close enough to the desired answer

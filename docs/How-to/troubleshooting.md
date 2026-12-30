@@ -26,7 +26,13 @@ This page collects the most common errors and how to fix them.  If you encounter
 | `if Age is set then must set either Omega or OmegaEnv as argument of Star` | [Rotation input errors](#rotation-input-errors) |
 | `input rotation rate too low for given mass and age` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `input rotation rate too high for given mass and age` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Age = ... Myr must be at least ... Myr to fit the rotation` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `Omega0FitMin and Omega0FitMax must be positive, finite and in this order` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `input rotation rate in valid range for mass and age but solver was unable to fit track` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite` | [Parameter errors](#parameter-errors) |
+| `fracBreakThreshold must be positive and finite` | [Parameter errors](#parameter-errors) |
+| `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray` | [Parameter errors](#parameter-errors) |
 | `ending simulation due to bad data found` | [Numerical integration errors](#numerical-integration-errors) |
 | `too many timesteps taken` | [Numerical integration errors](#numerical-integration-errors) |
 | `invalid quantity` in `ActivityLifetime` | [Method and query errors](#method-and-query-errors) |
@@ -256,17 +262,38 @@ star = mors.Star(Mstar=1.0, percentile='fast')   # 95th percentile
 
 ## Rotation fitting errors
 
-These errors are raised by `rotevo.FitRotation` when MORS tries to find the initial rotation rate that produces a given rotation at a given age.
+`Star` raises these errors when MORS looks for the initial rotation rate that gives a set rotation at a set age.
+For a rate that is too low or too high, the message also gives the slowest and the fastest rate that MORS can fit at that age. A direct call of `rotevo.FitRotation` returns -1 (too low), -2 (too high) or -3 (no fit found) instead of these 3 messages.
 
 ### `input rotation rate too low for given mass and age`
 
-**Cause:** The requested rotation rate at the given age is lower than what the slowest possible initial rotator (Ω₀ = 0.1 Ωsun) would produce. The star would need to have started rotating slower than any physically supported initial rate.
+**Cause.** Even a star that starts at the lowest allowed rate (`params['Omega0FitMin']`, 0.1 Ωsun by default) rotates faster than the requested rate at this age.
 
 ---
 
 ### `input rotation rate too high for given mass and age`
 
-**Cause:** The requested rotation rate at the given age is higher than what the fastest possible initial rotator (Ω₀ = 50 Ωsun) would produce.
+**Cause:** The requested rotation rate at the given age is higher than what the fastest possible initial rotator (`params['Omega0FitMax']`, 50 Ωsun by default) would produce.
+
+---
+
+### `Age = ... Myr must be at least ... Myr to fit the rotation`
+
+**Cause:** The age of the known rotation is before the start of the evolution, which is 1 Myr for a `Star`.
+
+---
+
+### `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive`
+
+**Cause:** An age or the rotation rate is not a number or infinite, for example a rotation period that is NaN in a table of stars.
+
+---
+
+### `Omega0FitMin and Omega0FitMax must be positive, finite and in this order`
+
+**Cause:** These 2 parameters are the slowest and the fastest initial rate that the fit tries, in units of the solar rate. The first must be above 0 and below the second.
+
+**Fix:** Set both, for example `mors.NewParams(Omega0FitMin=0.5, Omega0FitMax=20.0)`.
 
 ---
 
@@ -282,6 +309,33 @@ import mors.parameters as params
 
 my_params = params.NewParams(toleranceFit=1e-4, nStepMaxFit=5000)
 star = mors.Star(Mstar=1.0, Age=100.0, Omega=10.0, params=my_params)
+```
+
+---
+
+## Parameter errors
+
+### `need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite`
+
+**Cause.** The saturation point or one of the slopes of the X-ray law is outside its allowed range.
+
+**Fix.** Set all 4 parameters to finite values. Use a positive Rossby number `RoSatXray` and a luminosity ratio `RxSatXray` strictly between 0 and 1.
+
+### `fracBreakThreshold must be positive and finite`
+
+**Cause.** The threshold for the wind correction is zero, negative or nonfinite.
+
+**Fix.** Set `fracBreakThreshold` to a positive, finite number. The default is `0.1`.
+
+### `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray`
+
+**Cause:** The parameter dictionary holds a value for one of these 2 coefficients of the X-ray law. MORS computes both from the saturation point and the 2 exponents. It ignores the values of the default law, which a saved dictionary can hold.
+
+**Fix:** Delete both keys, and set `RoSatXray`, `RxSatXray`, `beta1Xray` or `beta2Xray`:
+
+```python
+for name in ('C1Xray', 'C2Xray'):
+    my_params.pop(name, None)
 ```
 
 ---

@@ -59,7 +59,7 @@ star = mors.Star(Mstar=1.0, Omega=1.0, params=my_params)
 | `aMdot` | $-1.7591$ | Power-law index on $Ro$ in $\dot{M}$ relation |
 | `bMdot` | $0.6494$ | Power-law index on $M_\star$ in $\dot{M}$ relation |
 | `RoSatMdot` | $0.0605$ | Saturation Rossby number for $\dot{M}$ |
-| `fracBreakThreshold` | $0.1$ | Fraction of $\Omega_\mathrm{break}$ at which magnetocentrifugal enhancement begins |
+| `fracBreakThreshold` | $0.1$ | Fraction of $\Omega_\mathrm{break}$ above which the wind is multiplied by the breakup factor. The threshold must be positive and finite |
 
 ## Core–envelope coupling
 
@@ -75,7 +75,7 @@ star = mors.Star(Mstar=1.0, Omega=1.0, params=my_params)
 | Parameter | Default | Description |
 |---|---|---|
 | `RoSatXray` | $0.0605$ | Saturation Rossby number for X-ray emission |
-| `RxSatXray` | $5.135 \times 10^{-4}$ | $R_X$ at the saturation threshold |
+| `RxSatXray` | $5.135 \times 10^{-4}$ | $R_X$ at the saturation threshold, between 0 and 1; both power laws start from this point |
 | `beta1Xray` | $-0.135$ | Power-law index $\beta_1$ in the saturated regime |
 | `beta2Xray` | $-1.889$ | Power-law index $\beta_2$ in the unsaturated regime |
 | `sigmaXray` | $0.359$ dex | Standard deviation of log-normal X-ray variability scatter |
@@ -84,6 +84,7 @@ star = mors.Star(Mstar=1.0, Omega=1.0, params=my_params)
 
 | Parameter | Default | Description |
 |---|---|---|
+| `AgeMinFit` | $1.0$ Myr | Start age in a direct call of `rotevo.FitRotation` without `AgeMin`; a `Star` always fits from 1 Myr |
 | `Omega0FitMin` | $0.1\,\Omega_\odot$ | Minimum initial rotation rate considered when fitting |
 | `Omega0FitMax` | $50.0\,\Omega_\odot$ | Maximum initial rotation rate considered when fitting |
 | `nStepMaxFit` | $1000$ | Maximum bisection steps when fitting initial rotation |

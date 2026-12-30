@@ -135,10 +135,11 @@ class Star:
                                         AgeMin=self.AgeMin , params=self.params , StarEvo=self.StarEvo )
 
             # Make sure a correct initial rotation rate was found
-            if ( Omega0 == -1 ):
-                raise Exception("input rotation rate too low for given mass and age")
-            if ( Omega0 == -2 ):
-                raise Exception("input rotation rate too high for given mass and age")
+            if Omega0 in (-1, -2):
+                slowest, fastest = RE._FitRange(self.Mstar, Age, self.AgeMin, self.params, self.StarEvo)
+                raise Exception(f"input rotation rate too {'low' if Omega0 == -1 else 'high'} for given mass and age: "
+                                f"start rates of {self.params['Omega0FitMin']} to {self.params['Omega0FitMax']} OmegaSun "
+                                f"give {slowest} to {fastest} OmegaSun at {Age} Myr")
             if ( Omega0 == -3 ):
                 raise Exception("input rotation rate in valid range for mass and age but solver was unable to fit track")
 
@@ -659,7 +660,7 @@ def _InputRotation(Mstar,Age,Omega,OmegaEnv,OmegaCore,Prot,percentile,params):
 
         # Since Omega is set, make sure both OmegaEnv and OmegaCore are not set
         if not ( ( OmegaEnv is None ) and ( OmegaCore is None ) ):
-            raise Exception( "cannot set OmegaEnv and OmegaCore when Omega is set as arugment of Star" )
+            raise Exception( "cannot set OmegaEnv and OmegaCore when Omega is set as argument of Star" )
 
         # Set both OmegaEnv and OmegaCore to Omega
         OmegaEnv = Omega
