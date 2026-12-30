@@ -907,8 +907,9 @@ def test_fitrotation_refuses_an_age_or_a_rate_without_meaning(monkeypatch):
     with pytest.raises(Exception, match='argument Age must be set'):
         rotevo.FitRotation(Mstar=1.0, Omega=5.0, StarEvo=FakeStarEvo())
     for age_min in (1000.1, np.inf):
-        with pytest.raises(ValueError, match='must be at least'):
+        with pytest.raises(ValueError, match='must be at least') as error:
             rotevo.FitRotation(**star, AgeMin=age_min)
+        assert f'at least {age_min} Myr' in str(error.value)
     for wrong in (
         {'AgeMin': np.nan},
         {'AgeMin': -1.0},
@@ -969,6 +970,31 @@ def test_fitrotation_gives_its_parameters_to_every_track(monkeypatch):
     assert_allclose(omega0, 5.0 * np.exp(0.5), rtol=3e-5)
     assert len(used) > 2
     assert all(p is params for p in used)
+
+
+def test_fitrotation_uses_the_same_stellar_model_for_the_fit_and_the_error(monkeypatch):
+    """The range, the bisection and the limits in the Star error use the supplied tracks."""
+    from mors import Star
+
+    model = FakeStarEvo()
+    model.ModelData = {1.0: {'Age': [1.0, 5000.0]}}
+    used = []
+
+    def track(StarEvo=None, **kwargs):
+        """Record the model for each trial rotation rate."""
+        used.append(StarEvo)
+        return _exponential_track(**kwargs)
+
+    monkeypatch.setattr(rotevo, 'EvolveRotation', track)
+    monkeypatch.setattr(Star, '_LoadStarEvo', lambda star: setattr(star, 'StarEvo', model))
+    omega = rotevo.FitRotation(Mstar=1.0, Age=1000.0, Omega=5.0, StarEvo=model)
+    assert_allclose(omega, 5.0 * np.exp(0.999), rtol=3e-5)
+    assert len(used) > 2 and all(m is model for m in used)
+
+    used.clear()
+    with pytest.raises(Exception, match='too low.*give .* OmegaSun at 1000.0 Myr'):
+        Star(Mstar=1.0, Age=1000.0, Omega=0.01)
+    assert len(used) == 4 and all(m is model for m in used)
 
 
 def test_fitrotation_converges_on_bracket_collapse(monkeypatch):

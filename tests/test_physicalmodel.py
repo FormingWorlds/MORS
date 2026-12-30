@@ -218,7 +218,8 @@ class TestXrayRegimes:
         kept = {'C1Xray': 5.135e-4 / 0.0605**-0.135, 'C2Xray': 5.135e-4 / 0.0605**-1.889}
         for own in ({}, {'RxSatXray': 1e-3, 'beta2Xray': -2.5}):
             params = parameters.NewParams(**own)
-            for old in (kept, *({name: value} for name, value in kept.items())):
+            rounded = {name: np.nextafter(value, np.inf) for name, value in kept.items()}
+            for old in (kept, rounded, *({name: value} for name, value in kept.items())):
                 assert pm._Xray(state, params=params | old) == pm._Xray(state, params=params)
             assert pm._Xray(state, params=params)[2] > 0.0
 
@@ -746,8 +747,11 @@ class TestWindHelpers:
         """A threshold of zero, below zero, undefined or infinite stops with a message."""
         state = {'Ro': 0.01, 'Rstar': 1.0, 'Mstar': 1.0, 'OmegaEnv': 1.0}
         assert pm._Mdot(state, params=_default_params()) > 0.0
+        params = parameters.NewParams(fracBreakThreshold=threshold)
         with pytest.raises(ValueError, match='fracBreakThreshold'):
-            pm._Mdot(state, params=parameters.NewParams(fracBreakThreshold=threshold))
+            pm._Mdot(state, params=params)
+        with pytest.raises(ValueError, match='fracBreakThreshold'):
+            pm.MdotFactor(1.0, 1.0, 1.0, params=params)
 
     @pytest.mark.physics_invariant
     def test_breakup_factor_regimes(self):
