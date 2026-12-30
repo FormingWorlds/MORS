@@ -895,6 +895,7 @@ def test_fitrotation_takes_the_default_start_from_its_parameters(monkeypatch):
     assert abs(omega0 - 5.0) > 1.0
 
 
+@pytest.mark.physics_invariant
 def test_fitrotation_refuses_an_age_or_a_rate_without_meaning(monkeypatch):
     """A missing age, a start after the measurement, and an age or a measured rate that is not
     finite stop with a message. The fit would return a start rate for each of them.
@@ -923,6 +924,7 @@ def test_fitrotation_refuses_an_age_or_a_rate_without_meaning(monkeypatch):
             rotevo.FitRotation(**star | wrong)
 
 
+@pytest.mark.physics_invariant
 @pytest.mark.parametrize(
     'limits', [(5.0, 4.0), (5.0, 5.0), (0.0, 50.0), (-1.0, 50.0), (np.nan, 50.0), (0.1, np.inf)]
 )

@@ -210,6 +210,7 @@ class TestXrayRegimes:
         assert float(rx).hex() == float(5.135e-4 / 0.0605**beta * rossby**beta).hex()
         assert float(rx).hex() != float(5.135e-4 * (rossby / 0.0605) ** beta).hex()
 
+    @pytest.mark.physics_invariant
     @pytest.mark.parametrize('rossby', [0.02, 0.5], ids=['saturated', 'unsaturated'])
     def test_xray_law_takes_a_saved_dictionary(self, rossby):
         """A saved parameter dictionary can hold the 2 coefficients of the default law. They
@@ -223,6 +224,7 @@ class TestXrayRegimes:
                 assert pm._Xray(state, params=params | old) == pm._Xray(state, params=params)
             assert pm._Xray(state, params=params)[2] > 0.0
 
+    @pytest.mark.physics_invariant
     @pytest.mark.parametrize(
         'name, value',
         [('RoSatXray', v) for v in (0.0, -0.1, np.nan, np.inf)]
@@ -742,6 +744,7 @@ class TestWindHelpers:
         assert without > 0.0
         assert_allclose(with_factor / without, fit if fraction > threshold else 1.0, rtol=1e-12)
 
+    @pytest.mark.physics_invariant
     @pytest.mark.parametrize('threshold', [0.0, -0.1, np.nan, np.inf])
     def test_mass_loss_refuses_a_threshold_that_is_not_positive_and_finite(self, threshold):
         """A threshold of zero, below zero, undefined or infinite stops with a message."""
