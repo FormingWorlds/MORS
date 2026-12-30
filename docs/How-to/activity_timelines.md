@@ -4,7 +4,7 @@ Compute how long a star (or cluster of stars) stays above an activity threshold,
 
 ## Prerequisites
 
-Make sure the package and stellar evolution data are installed: 
+Make sure the package and stellar evolution data are installed:
 
 ```bash
 pip install fwl-mors
