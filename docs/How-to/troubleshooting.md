@@ -29,6 +29,8 @@ This page collects the most common errors and how to fix them.  If you encounter
 | `Age = ..., AgeMin = ... and Omega = ... must be finite, and AgeMin positive` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `Omega0FitMin and Omega0FitMax must be positive, finite and in this order` | [Rotation fitting errors](#rotation-fitting-errors) |
 | `input rotation rate in valid range for mass and age but solver was unable to fit track` | [Rotation fitting errors](#rotation-fitting-errors) |
+| `need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite` | [Parameter errors](#parameter-errors) |
+| `fracBreakThreshold must be positive and finite` | [Parameter errors](#parameter-errors) |
 | `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray` | [Parameter errors](#parameter-errors) |
 | `ending simulation due to bad data found` | [Numerical integration errors](#numerical-integration-errors) |
 | `too many timesteps taken` | [Numerical integration errors](#numerical-integration-errors) |
@@ -256,7 +258,7 @@ For a rate that is too low or too high, the message also gives the slowest and t
 
 ### `input rotation rate too low for given mass and age`
 
-**Cause:** The requested rotation rate at the given age is lower than what the slowest possible initial rotator (`params['Omega0FitMin']`, 0.1 Ωsun by default) would produce. The star would need to have started rotating slower than any physically supported initial rate.
+**Cause.** Even a star that starts at the lowest allowed rate (`params['Omega0FitMin']`, 0.1 Ωsun by default) rotates faster than the requested rate at this age.
 
 ---
 
@@ -303,6 +305,18 @@ star = mors.Star(Mstar=1.0, Age=100.0, Omega=10.0, params=my_params)
 ---
 
 ## Parameter errors
+
+### `need RoSatXray positive, RxSatXray between 0 and 1, and beta1Xray and beta2Xray finite`
+
+**Cause.** The saturation point or one of the slopes of the X-ray law is outside its allowed range.
+
+**Fix.** Set all 4 parameters to finite values. Use a positive Rossby number `RoSatXray` and a luminosity ratio `RxSatXray` strictly between 0 and 1.
+
+### `fracBreakThreshold must be positive and finite`
+
+**Cause.** The threshold for the wind correction is zero, negative or nonfinite.
+
+**Fix.** Set `fracBreakThreshold` to a positive, finite number. The default is `0.1`.
 
 ### `C1Xray and C2Xray follow from RoSatXray, RxSatXray, beta1Xray and beta2Xray`
 

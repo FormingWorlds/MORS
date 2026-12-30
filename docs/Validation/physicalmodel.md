@@ -23,7 +23,7 @@ Each case below says why the check exists, what it tests, how we know the right 
 
 **How to read the plot.** Both axes are logarithmic. The line is the `Rx` of `_Xray` for Rossby numbers around the threshold 0.0605; it bends at the threshold and gives context. The test asserts the code value at the threshold (circle) against 5.135e-4 (square) to a relative 1e-6, too small to see. It also asserts that the value lies in the grey band from 1e-4 to 1e-3, which catches a unit slip. A pass means that the circle sits in the square inside the band. The X-ray flux is asserted too but not drawn.
 
-**Known limit.** The test evaluates at `Ro_sat` itself, so it checks the default value of `Rx_sat` only. The property test `test_xray_branches_meet_at_the_saturation_threshold` checks the form of the law at half and at twice the threshold for other parameters. No test compares the default values of `Ro_sat`, `beta1` and `beta2` with the paper.
+**Known limit.** At the saturation point this test checks only `Rx_sat`. The property test `test_xray_branches_meet_at_the_saturation_threshold` checks the form of the law for other parameter values. The test `test_default_xray_law_keeps_every_bit` checks the default law at one Rossby number on each side of the threshold. No test compares the default values of `Ro_sat`, `beta1` or `beta2` with the paper.
 
 ??? info "Test details"
     - Reference: Johnstone et al. (2021)[^cite-johnstone2021], saturated `Rx_sat = 5.135e-4`

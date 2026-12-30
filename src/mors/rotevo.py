@@ -77,7 +77,7 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
     # Make sure AgeMin is set
     if AgeMin is None:
         AgeMin = params['AgeMinFit']
-    if Age is not None and Age < AgeMin:
+    if Age < AgeMin:
         raise ValueError(f'Age = {Age} Myr must be at least {AgeMin} Myr to fit the rotation')
 
     # If an instance of the StarEvo class is not input, load it with defaults
