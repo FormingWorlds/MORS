@@ -74,7 +74,7 @@ $$t_\mathrm{ce} = a_\mathrm{ce}\,\Omega_\mathrm{env}^{b_\mathrm{ce}} \left(\frac
 
 with $a_\mathrm{ce} = 25.6015$, $b_\mathrm{ce} = -3.4817 \times 10^{-2}$, $c_\mathrm{ce} = -0.4476$ (in Myr, with $\Omega_\mathrm{env}$ in units of $\Omega_\odot$). `params['timeCEmin']` is a lower limit on $t_\mathrm{ce}$ (0 Myr by default).
 
-Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. The coupling times in the tracks that they published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)) follow that difference, not the MORS law. The effect on the light is small. In a scan of star masses from 0.35 to 1.25 $M_\odot$ between 10 Myr and 5 Gyr (or the end of the track, if that is earlier), the difference changes the X-ray luminosity by up to about 2 % and the extreme-ultraviolet luminosity by up to about 1.4 % for slow and median rotators (5th and 50th percentile). For fast rotators (95th percentile), the changes reach about 7 % and 5 %, near 1.05 $M_\odot$. Below 0.35 $M_\odot$ MORS sets the coupling torque to 0, so there is no change.
+Eq. 12 of Johnstone et al. (2021)[^cite-johnstone2021] has the difference $|\Omega_\mathrm{env} - \Omega_\mathrm{core}|$ in place of $\Omega_\mathrm{env}$. The coupling times in the tracks that they published for 1 and 1.2 $M_\odot$ ([Zenodo](https://doi.org/10.5281/zenodo.4266670)) follow that difference, not the MORS law. The effect on the light is small. In a scan of star masses from 0.35 to 1.25 $M_\odot$ between 10 Myr and 5 Gyr (or the end of the track, if that is earlier), the difference changes the X-ray luminosity by up to about 2 % and the extreme-ultraviolet luminosity by up to about 1.4 % for slow and median rotators (5th and 50th percentile). For fast rotators (95th percentile), the changes reach about 7 % and 5 % at the sampled mass of 1.055 $M_\odot$. Below 0.35 $M_\odot$ MORS sets the coupling torque to 0, so there is no change.
 
 ---
 
@@ -95,6 +95,8 @@ where $M_\mathrm{core}$ and $R_\mathrm{core}$ are the core mass and radius. MORS
 | 1.20 $M_\odot$ | 62 % | 23 Myr | 11 Myr | 2.9 % |
 
 For a fast rotator (95th percentile) of 1.20 $M_\odot$ the largest increase is 128 %, and the emitted energy increases by 3.7 %.
+
+With the Spada tracks installed, run `python tools/compare_torque_laws.py` from the repository root to reproduce both comparisons (about 12 minutes on one CPU core).
 
 ---
 
