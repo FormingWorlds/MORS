@@ -152,6 +152,8 @@ DownloadEvolutionTracks("Spada")   # or "Baraffe", or "" for both
 
 **Cause:** A `Star` needs a mass from **0.1 to 1.25 Msun**, the range of the Spada tracks (`MstarMin` and `MstarMax` in `star.py`). The Baraffe tracks cover 0.01 to 1.40 Msun, but they have no rotation, X-ray or extreme-ultraviolet model ([Baraffe tracks](track_quantities.md#baraffe-tracks)).
 
+Above 1.20 Msun, the default Spada tracks end before the age at which MORS calculates the habitable zone. Pass `params=mors.NewParams(AgeHZ=4900.0)` to `mors.Star` for these masses.
+
 **Fix:** Ensure your stellar mass is within the supported range before creating a `Star`:
 
 ```python
@@ -167,6 +169,14 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 ### `input age X is not within limits of Y to Z` or `input value X ...`
 
 **Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition and mixing length, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
+
+If the message says `input age 5000.0` when you create a `Star`, check `AgeHZ`. This is the age in Myr at which MORS calculates the habitable zone. Above 1.20 Msun, the default Spada tracks end at 4930.71 Myr. Choose an earlier age for this calculation, even if you supply no age for the rotation fit.
+
+```python
+import mors
+
+star = mors.Star(Mstar=1.25, Omega=1.0, params=mors.NewParams(AgeHZ=4900.0))
+```
 
 **Fix:** Use an age between the 2 limits in the message. For a `Star`, print them before the query:
 
@@ -384,4 +394,4 @@ from mors.logs import setup_logger
 log = setup_logger("DEBUG")
 ```
 
-At this level, MORS reports which star of a cluster it loads, and each call that reads or writes a spectrum in a `.tsv` file. It does not report the PHOENIX files that it reads. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.
+At this level, MORS reports which star of a cluster it loads, and each call that reads or writes a spectrum in a `.tsv` file. The spectrum routines also report when `CalcScaledSpectrumFromProps` scales a spectrum from stellar properties and when `FitModernProperties` fits stellar properties to the present-day spectrum. It does not report the PHOENIX files that it reads. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.

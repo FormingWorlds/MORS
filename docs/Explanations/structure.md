@@ -2,6 +2,8 @@
 
 MORS computes the rotational spin-down and high-energy (X-ray, EUV, Ly-$\alpha$) emission history of low-mass stars with masses between $0.1$ and $1.25\,M_\odot$, from 1 Myr to the end of the stellar track (with the default composition and mixing length, 13 Gyr up to $0.95\,M_\odot$ and about 5 Gyr at $1.25\,M_\odot$). The model is described in full in Johnstone et al. (2021)[^cite-johnstone2021] and consists of a rotational evolution model and a high-energy emission model, found in the sidebar. It also calculates habitable zone fluxes, and gives the [spectrum of a star at any age](spectral_synthesis.md) from the spectrum of today, the evolution track and PHOENIX model spectra.
 
+Above $1.20\,M_\odot$, the default Spada tracks end at 4930.71 Myr. When you create a `Star`, MORS calculates the habitable zone at `AgeHZ`, which defaults to 5000 Myr. For these masses, pass `params=mors.NewParams(AgeHZ=4900.0)` to `mors.Star` to place that calculation within the track.
+
 A model parameter reference can be found [here](../Reference/parameters.md).
 
 ## Stellar structure

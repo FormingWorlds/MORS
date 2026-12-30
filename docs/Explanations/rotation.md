@@ -50,7 +50,7 @@ For very rapidly rotating stars approaching breakup, wind mass loss is enhanced 
 
 $$f(\Omega_\mathrm{env}) = \begin{cases} 1 & x \leq 0.1 \\ 0.93\,(1.01 - x)^{-0.43}\,e^{0.31 x^{7.5}} & 0.1 < x < 1.009 \end{cases} \tag{8}$$
 
-where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. The second expression goes to infinity at $x = 1.01$, so MORS uses a polynomial fit from $x = 1.009$. The factor falls from 25 to 11 where the fit starts. From $x = 0.1$ to 0.165 the first expression is below 1, so it lowers the mass loss there, by at most 3 %. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
+where $x = \Omega_\mathrm{env}/\Omega_\mathrm{break}$. Just above $x = 0.1$, the second expression reduces the mass loss rate by up to 3.2 %. The factor reaches 1 again at about $x = 0.165$. This expression diverges at $x = 1.01$, so MORS uses a polynomial fit from $x = 1.009$. The factor falls from 25 to 11 where the fit starts. Stars reach breakup when the Keplerian co-rotation radius equals the stellar equatorial radius. Taking the polar radius $R_p = R_\star$ (Maeder 2009)[^cite-maeder2009], this gives:
 
 $$\Omega_\mathrm{break} = \left(\frac{2}{3}\right)^{3/2} \left(\frac{G M_\star}{R_\star^3}\right)^{1/2} \tag{9}$$
 
