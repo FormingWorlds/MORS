@@ -47,8 +47,8 @@ def FitRotation(Mstar=None,Age=None,Omega=None,AgeMin=None,params=params.paramsD
 
     Returns
     ----------
-    Omega0 : dict
-        Starting rotation rate in OmegaSun (=2.67e-6 rad/s) or negative if cannot get initial rotation.
+    Omega0 : float or int
+        Starting rotation rate in OmegaSun (=2.67e-6 rad/s), or the int -1, -2 or -3 if there is no fit (see above).
 
     """
 

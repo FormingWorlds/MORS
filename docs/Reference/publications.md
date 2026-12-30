@@ -14,4 +14,4 @@ Additionally, MORS is part of all publications of the PROTEUS Framework, which c
 
 - Kopparapu, R. K., Ramirez, R., Kasting, J. F., Eymet, V., Robinson, T. D., Mahadevan, S., ... & Deshpande, R. (2013b). Erratum: "Habitable zones around main-sequence stars: new estimates" (2013, ApJ, 765, 131). *The Astrophysical Journal*, 770(1), 82. [https://doi.org/10.1088/0004-637X/770/1/82](https://doi.org/10.1088/0004-637X/770/1/82)
 
-- Baraffe, I., Chabrier, G., Allard, F., & Hauschildt, P. H. (2002). Evolutionary models for low-mass stars and brown dwarfs: Uncertainties and limits at very young ages. *Astronomy & Astrophysics*, 382(2), 563-572. [https://doi.org/10.1051/0004-6361:20011638](https://doi.org/10.1051/0004-6361:20011638)
+- Baraffe, I., Homeier, D., Allard, F., & Chabrier, G. (2015). New evolutionary models for pre-main sequence and main sequence low-mass stars down to the hydrogen-burning limit. *Astronomy & Astrophysics*, 577, A42. [https://doi.org/10.1051/0004-6361/201425481](https://doi.org/10.1051/0004-6361/201425481)

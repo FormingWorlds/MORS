@@ -64,7 +64,7 @@ mors download all
 
 ## Step 3: Create your first star
 
-Create a 1 Msun star with an initial rotation period of 2.7 days. When `Age` is not specified, MORS treats the rotation as the initial value at `AgeMinDefault = 1 Myr` and evolves the track forward from there:
+Create a 1 Msun star with an initial rotation period of 2.7 days. When `Age` is not specified, MORS treats the rotation as the initial value at 1 Myr and evolves the track forward from there:
 
 ```python
 import mors

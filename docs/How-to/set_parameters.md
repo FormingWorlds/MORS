@@ -57,9 +57,10 @@ See the [Parameters](../Reference/parameters.md) page for the full list of avail
 
 ```python
 import mors
+import numpy as np
 
 star = mors.Star(Mstar=1.0, Omega=10.0, params=my_params)
-cluster = mors.Cluster(Mstar=Mstar, Omega=Omega, params=my_params)
+cluster = mors.Cluster(Mstar=np.array([0.5, 1.0]), Omega=np.array([10.0, 10.0]), params=my_params)
 ```
 
 ---
@@ -85,7 +86,7 @@ mors.PrintParams(params=my_params)
 
 ## Step 5: Restrict output ages with `AgesOut` (optional)
 
-By default, MORS saves tracks on its internal adaptive age grid. If you only need values at specific ages, pass `AgesOut` to restrict the saved output to those ages:
+By default, MORS saves every time step of its rotation solver. The steps grow with the age of the star ([numerical integration](../Explanations/rotation.md#3-numerical-integration)). If you only need values at specific ages, pass `AgesOut` to restrict the saved output to those ages:
 
 **Single age:**
 

@@ -13,8 +13,8 @@ star = mors.Star(Mstar=1.0, Omega=1.0, params=my_params)
 | Parameter | Default | Description |
 |---|---|---|
 | `TimeIntegrationMethod` | `'RosenbrockFixed'` | ODE solver (options: `ForwardEuler`, `RungeKutta4`, `RungeKuttaFehlberg`, `Rosenbrock`, `RosenbrockFixed`) |
-| `AgeMinDefault` | $1.0$ Myr | Default start age of evolutionary tracks |
-| `AgeMaxDefault` | $5000.0$ Myr | Default end age of evolutionary tracks |
+| `AgeMinDefault` | $1.0$ Myr | Start age in a direct call of `rotevo.EvolveRotation`; a `Star` always starts at 1 Myr |
+| `AgeMaxDefault` | $5000.0$ Myr | End age in a direct call of `rotevo.EvolveRotation`; a `Star` runs to about the last age of `AgesOut` or to the end of its stellar track (`star.AgeTrack[-1]` gives the last age) |
 | `dAgeMin` | $10^{-5}$ Myr | Minimum allowed timestep |
 | `dAgeMax` | $50.0$ Myr | Maximum allowed timestep |
 | `nStepMax` | $10^6$ | Maximum number of timesteps before error |

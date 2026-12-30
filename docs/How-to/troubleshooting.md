@@ -16,6 +16,7 @@ This page collects the most common errors and how to fix them.  If you encounter
 | `stellar mass cannot be less than lower limit of 0.1 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `stellar mass cannot be greater than upper limit of 1.25 Msun` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `input age X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
+| `input value X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `input stellar mass X is not within limits of Y to Z` | [Stellar mass and age errors](#stellar-mass-and-age-errors) |
 | `must set either Omega or both OmegaEnv and OmegaCore as argument of Star` | [Rotation input errors](#rotation-input-errors) |
 | `cannot set OmegaEnv and OmegaCore when Omega is set as argument of Star` | [Rotation input errors](#rotation-input-errors) |
@@ -90,15 +91,15 @@ mors download spada
 mors download baraffe
 ```
 
-You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again:
+You can also download each track set independently. To force a clean re-fetch of a set, remove its directory and download again. When `FWL_DATA` is not set, the first command stops and the download does not start; `mors env` then prints the directory that MORS uses:
 
 ```sh
-rm -rf $FWL_DATA/star/tracks/spada_2013
+rm -rf "${FWL_DATA:?}/star/tracks/spada_2013" &&
 mors download spada
 ```
 
 ```sh
-rm -rf $FWL_DATA/star/tracks/baraffe_2015
+rm -rf "${FWL_DATA:?}/star/tracks/baraffe_2015" &&
 mors download baraffe
 ```
 
@@ -149,7 +150,9 @@ DownloadEvolutionTracks("Spada")   # or "Baraffe", or "" for both
 - `stellar mass cannot be less than lower limit of 0.1 Msun`
 - `stellar mass cannot be greater than upper limit of 1.25 Msun`
 
-**Cause:** MORS only supports stellar masses in the range **0.1 – 1.25 Msun**, set by `MstarMin = 0.1` and `MstarMax = 1.25` in `star.py`. Passing a value outside this range raises an exception immediately.
+**Cause:** A `Star` needs a mass from **0.1 to 1.25 Msun**, the range of the Spada tracks (`MstarMin` and `MstarMax` in `star.py`). The Baraffe tracks cover 0.01 to 1.40 Msun, but they have no rotation, X-ray or extreme-ultraviolet model ([Baraffe tracks](track_quantities.md#baraffe-tracks)).
+
+Above 1.20 Msun, the default Spada tracks end before the age at which MORS calculates the habitable zone. Pass `params=mors.NewParams(AgeHZ=4900.0)` to `mors.Star` for these masses.
 
 **Fix:** Ensure your stellar mass is within the supported range before creating a `Star`:
 
@@ -163,17 +166,23 @@ star = mors.Star(Mstar=1.5, Omega=1.0)
 
 ---
 
-### `input age X is not within limits of Y to Z`
+### `input age X is not within limits of Y to Z` or `input value X ...`
 
-**Cause:** The requested age falls outside the age range covered by the stellar evolution track for this mass. The track starts at 1 Myr and ends at the end of the main sequence (varies with mass).
+**Cause:** The requested age falls outside the age range of the stellar evolution track for this mass. With the default composition and mixing length, the tracks end at about 13 Gyr for a star of up to 0.95 M☉, 11 Gyr for 1 M☉ and 5 Gyr for 1.25 M☉. For an age that a `Star` does not cover, the message is `input value X is not within limits of Y to Z`: a `Star` starts at 1 Myr, and `AgesOut` can end it before the track ends.
 
-**Fix:** Check the age range of the loaded track before querying it:
+If the message says `input age 5000.0` when you create a `Star`, check `AgeHZ`. This is the age in Myr at which MORS calculates the habitable zone. Above 1.20 Msun, the default Spada tracks end at 4930.71 Myr. Choose an earlier age for this calculation, even if you supply no age for the rotation fit.
+
+```python
+import mors
+
+star = mors.Star(Mstar=1.25, Omega=1.0, params=mors.NewParams(AgeHZ=4900.0))
+```
+
+**Fix:** Use an age between the 2 limits in the message. For a `Star`, print them before the query:
 
 ```python
 print(star.AgeTrack[0], star.AgeTrack[-1])  # start and end ages in Myr
 ```
-
-Only query ages within this range when calling `star.Value()` or any of the quantity accessor functions.
 
 ---
 
@@ -263,7 +272,7 @@ These errors are raised by `rotevo.FitRotation` when MORS tries to find the init
 
 ### `input rotation rate in valid range for mass and age but solver was unable to fit track`
 
-**Cause:** The requested rotation is within the fittable range but the bisection solver failed to converge within `params['nStepMaxFit']` = 1000 steps to within the tolerance `params['toleranceFit']` = 1 × 10⁻⁵. This is rare in normal use.
+**Cause:** The requested rotation is within the fittable range but the bisection solver failed to converge within `params['nStepMaxFit']` = 1000 steps to within the tolerance `params['toleranceFit']` = 1 × 10⁻⁵. With the default parameters the search ends after fewer than 30 steps, so this needs another value of one of them.
 
 **Fix:** If you hit this, try relaxing the tolerance or increasing the step limit via a custom parameter dictionary:
 
@@ -385,4 +394,4 @@ from mors.logs import setup_logger
 log = setup_logger("DEBUG")
 ```
 
-This will print detailed per-step information from the ODE solver and data loading routines, which can help identify where a problem originates.
+At this level, MORS reports which star of a cluster it loads, and each call that reads or writes a spectrum in a `.tsv` file. The spectrum routines also report when `CalcScaledSpectrumFromProps` scales a spectrum from stellar properties and when `FitModernProperties` fits stellar properties to the present-day spectrum. It does not report the PHOENIX files that it reads. The solver of the rotation equations reports only errors, such as a rotation rate that is negative or not a number.
